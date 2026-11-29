@@ -1338,13 +1338,9 @@ function enableWebGLCanvas( canvas, options )
 		for(var i = 0; i < text.length; ++i)
 		{
 			var charinfo = info.kernings[ text[i] ];
-			if(charinfo)
-				textsize += charinfo.nwidth;
-			else
-				textsize += spacing / info.char_size;
+			// The renderer advances half a glyph for characters outside the atlas.
+			textsize += charinfo ? charinfo.nwidth : 0.5;
 		}
-		//var spacing = point_size * info.spacing / info.char_size - 1;
-		//textsize = text.length * spacing;
 		textsize *= point_size;
 		return { width: textsize, height: point_size };
 	}

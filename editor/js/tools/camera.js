@@ -12,6 +12,7 @@ var cameraTool = {
 	first_person_mode: false,
 	wsad_controls: false,
 	last_camera: null,
+	drag_client_pos: null,
 	fps_speed: 100, //units per second
 
 	settings: {
@@ -33,7 +34,7 @@ var cameraTool = {
 			metakey: "orbit"
 		},
 		RIGHT_MOUSE: {
-			"default": "rotate"
+			"default": "orbit"
 		}
 	},
 	
@@ -66,6 +67,7 @@ var cameraTool = {
 
 	mousedown: function(e) {
 		this.click_pos = [e.mousex,e.mousey];
+		this.drag_client_pos = [e.clientX, e.clientY];
 		var cam = ToolUtils.getCamera(e);
 		this.last_camera = cam;
 		this.in_use = true;
@@ -76,16 +78,13 @@ var cameraTool = {
 			ToolUtils.testPerpendicularPlane( e.canvasx, gl.canvas.height - e.canvasy, center, cameraTool.collision );
 		}
 
-		if(e.which == 3) //GL.RIGHT_MOUSE_BUTTON
-		{
+		if(e.button == GL.RIGHT_MOUSE_BUTTON)
 			e.cancelBubble = true;
-			if( gl.canvas.requestPointerLock )
-				gl.canvas.requestPointerLock();
-		}
 	},
 
 	mouseup: function(e) {
-		if( document.exitPointerLock )
+		this.drag_client_pos = null;
+		if( document.pointerLockElement === gl.canvas && document.exitPointerLock )
 			document.exitPointerLock();
 
 		if(this.in_use)
@@ -111,6 +110,7 @@ var cameraTool = {
 		}
 		else
 		{
+			this.drag_client_pos = null;
 			this.in_use = false;
 		}
 	},
@@ -213,19 +213,32 @@ var cameraTool = {
 	},
 
 
-	onCameraDrag: function(e)
+	onCameraDrag: function(e, camera)
 	{
-		//console.log(e);
-		//console.log(e.which);
-		//console.log(gl.mouse_buttons);
-		var camera = this.last_camera || ToolUtils.getCamera(e);
+		var buttons = e.buttons === undefined ? gl.mouse.buttons : e.buttons;
+		if( !buttons && !this.first_person_mode )
+		{
+			this.drag_client_pos = null;
+			return;
+		}
+		var previous_pos = this.drag_client_pos;
+		this.drag_client_pos = [e.clientX, e.clientY];
+		var delta_x = previous_pos ? e.clientX - previous_pos[0] : 0;
+		var delta_y = previous_pos ? e.clientY - previous_pos[1] : 0;
+		if( this.first_person_mode && document.pointerLockElement === gl.canvas )
+		{
+			delta_x = e.deltax;
+			delta_y = e.deltay;
+		}
+
+		camera = camera || this.last_camera || ToolUtils.getCamera(e);
 
 		var controls = null;
-		if (e.isButtonPressed(GL.LEFT_MOUSE_BUTTON))
+		if (buttons & GL.LEFT_MOUSE_BUTTON_MASK)
 			controls = this.controls[ "LEFT_MOUSE" ];
-		else if (e.isButtonPressed(GL.MIDDLE_MOUSE_BUTTON))
+		else if (buttons & GL.MIDDLE_MOUSE_BUTTON_MASK)
 			controls = this.controls[ "MIDDLE_MOUSE" ];
-		else if (e.isButtonPressed(GL.RIGHT_MOUSE_BUTTON))
+		else if (buttons & GL.RIGHT_MOUSE_BUTTON_MASK)
 			controls = this.controls[ "RIGHT_MOUSE" ];
 		if( !controls && !this.first_person_mode )
 			return;
@@ -237,9 +250,9 @@ var cameraTool = {
 		{
 			if( (e.altKey || e.metaKey) && controls.metakey )
 				action = controls.metakey;
-			else if( e.isButtonPressed(GL.RIGHT_MOUSE_BUTTON) && controls.right_mouse )
+			else if( (buttons & GL.RIGHT_MOUSE_BUTTON_MASK) && controls.right_mouse )
 				action = controls.right_mouse;
-			else if( e.isButtonPressed(GL.MIDDLE_MOUSE_BUTTON) && controls.middle_mouse )
+			else if( (buttons & GL.MIDDLE_MOUSE_BUTTON_MASK) && controls.middle_mouse )
 				action = controls.middle_mouse;
 			else
 				action = controls["default"];
@@ -257,23 +270,20 @@ var cameraTool = {
 				cameraTool.moveCamera([0,0,e.deltay],true, camera);
 				break;
 			case "orbit":
-				this.orbit(e, camera);
+				var speed = controls === this.controls.RIGHT_MOUSE ? this.settings.rotate_speed * Math.PI / 180 : this.settings.orbit_speed;
+				this.orbitCamera( delta_x * speed, -delta_y * speed, camera );
 				break;
 			case "panning":
 				LiteGUI.setCursor("move");
 				this.panning(e, camera);
 				break;
 			case "rotate":
-				cameraTool.rotateCamera( e.deltax * this.settings.rotate_speed, e.deltay * -this.settings.rotate_speed, camera );
+				this.rotateCamera( delta_x * this.settings.rotate_speed, delta_y * -this.settings.rotate_speed, camera );
 				break;
 		}
 	},
 	
-	orbit: function( e, camera )
-	{
-		this.orbitCamera( e.deltax *  this.settings.orbit_speed, e.deltay * -this.settings.orbit_speed, camera );
-	},
-	
+
 	panning: function( e, camera )
 	{
 		var center = camera.getCenter();
@@ -286,52 +296,40 @@ var cameraTool = {
 
 	orbitCamera: function( yaw, pitch, camera )
 	{
-		if(yaw == 0 && pitch == 0)
+		if( !Number.isFinite(yaw) || !Number.isFinite(pitch) || (!yaw && !pitch) )
 			return;
 
 		camera = camera || ToolUtils.getCamera();
-
-		var front = camera.getFront();
-		var up = camera.getUp();
-		var problem_angle = vec3.dot( front, up );
-
-		var eye = camera.getEye();
+		var smooth = this.smooth_camera && !(camera._root && camera._root.transform);
 		var center = camera.getCenter();
-		var right = camera.getLocalVector( LS.RIGHT );
-		var dist = vec3.sub( vec3.create(), this.smooth_camera && camera._editor ? camera._editor.destination_eye : eye, center );
+		var eye = smooth && camera._editor ? camera._editor.destination_eye : camera.getEye();
+		var offset = vec3.sub( vec3.create(), eye, center );
+		var radius = vec3.length( offset );
+		if( radius < 0.000001 )
+			return;
 
-		//yaw
-		var R = quat.fromAxisAngle( up, -yaw );
-		vec3.transformQuat( dist, dist, R );
+		// Keep the pivot and radius fixed. Clamp elevation before constructing the new eye.
+		var azimuth = Math.atan2( offset[0], offset[2] ) - yaw;
+		var elevation = Math.asin( Math.clamp( offset[1] / radius, -1, 1 ) ) - pitch;
+		var limit = 89 * Math.PI / 180;
+		elevation = Math.clamp( elevation, -limit, limit );
+		var horizontal = radius * Math.cos( elevation );
+		var new_eye = vec3.fromValues(
+			center[0] + horizontal * Math.sin( azimuth ),
+			center[1] + radius * Math.sin( elevation ),
+			center[2] + horizontal * Math.cos( azimuth )
+		);
 
-		//pitch
-		//avoid problem when rotating till front and up are aligned
-		if( !(problem_angle > 0.99 && pitch > 0 || problem_angle < -0.99 && pitch < 0)) 
-			quat.setAxisAngle( R, right, pitch );
-		vec3.transformQuat( dist, dist, R );
+		if( !smooth )
+			camera.lookAt( new_eye, center, LS.TOP );
 
-		//orbitin must only change the eye of the camera
-		var new_eye = vec3.add( camera._editor ? camera._editor.destination_eye : eye, dist, center );
+		if( smooth && !camera._editor )
+			camera._editor = { destination_eye: vec3.create(), destination_center: vec3.create() };
 
-		if(!this.smooth_camera)
+		if( camera._editor )
 		{
-			if(camera._root && camera._root.transform)
-			{
-				camera._root.transform.lookAt( new_eye, center, LS.TOP );
-			}
-			else
-				camera.eye = new_eye;
-		}
-		else
-		{
-			if(	!camera._editor )
-				camera._editor = {
-					destination_eye: vec3.create(),
-					destination_center: vec3.create()
-				};
-
-			camera._editor.destination_eye.set( new_eye );
-			camera._editor.destination_center.set( center );
+			camera._editor.destination_eye.set( smooth ? new_eye : camera.eye );
+			camera._editor.destination_center.set( smooth ? center : camera.center );
 		}
 	},
 
@@ -393,18 +391,23 @@ var cameraTool = {
 
 	rotateCamera: function(yaw, pitch, camera)
 	{
-		camera = camera || ToolUtils.getCamera();
+		if( !Number.isFinite(yaw) || !Number.isFinite(pitch) || (!yaw && !pitch) )
+			return;
 
-		if(camera._root && camera._root.transform)
+		camera = camera || ToolUtils.getCamera();
+		// Keep the view clear of the poles so its local right axis stays usable.
+		if(pitch)
 		{
-			camera._root.transform.rotate( -yaw, LS.TOP );
-			camera._root.transform.rotate( pitch, LS.RIGHT, true );
+			var front = camera.getFront();
+			vec3.normalize( front, front );
+			var elevation = Math.asin( Math.clamp( vec3.dot(front, LS.TOP), -1, 1 ) ) * 180 / Math.PI;
+			if(pitch > 0)
+				pitch = Math.min( pitch, Math.max(0, 89 - elevation) );
+			else
+				pitch = Math.max( pitch, Math.min(0, -89 - elevation) );
 		}
-		else //node cameras
-		{
-			camera.rotate( -yaw, LS.TOP );
-			camera.rotate( pitch, LS.RIGHT, true );
-		}
+		camera.rotate( -yaw, LS.TOP );
+		camera.rotate( pitch, LS.RIGHT, true );
 
 		if(camera._editor)
 		{

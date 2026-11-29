@@ -1,0 +1,259 @@
+{
+  "version": 0.5,
+  "uid": "@TREE--61eb5b-512-18d6b9f-1c",
+  "object_class": "Scene",
+  "external_repository": null,
+  "extra": {},
+  "root": {
+    "object_class": "SceneNode",
+    "name": "root",
+    "uid": "@NODE--61eb5b-512-157a549-1f",
+    "layers": 3,
+    "flags": {
+      "visible": true,
+      "is_static": false,
+      "selectable": true,
+      "locked": false
+    },
+    "children": [
+      {
+        "object_class": "SceneNode",
+        "name": "Legacy graph fixture",
+        "uid": "@NODE--61eb5b-512-1ec530a-23",
+        "layers": 3,
+        "flags": {
+          "visible": true,
+          "is_static": false,
+          "selectable": true,
+          "locked": false
+        },
+        "components": [
+          [
+            "Transform",
+            {
+              "object_class": "Transform",
+              "uid": "@COMP--61eb5b-512-108fa18-24",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scaling": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          [
+            "GraphComponent",
+            {
+              "object_class": "GraphComponent",
+              "uid": "@COMP--61eb5b-512-1aee657-25",
+              "title": null,
+              "enabled": true,
+              "from_file": false,
+              "force_redraw": false,
+              "filename": null,
+              "graph_properties": null,
+              "graph_data": "{\"last_node_id\":3,\"last_link_id\":1,\"nodes\":[{\"id\":1,\"type\":\"scene/node\",\"pos\":[100,100],\"size\":[140,30],\"flags\":{},\"order\":0,\"mode\":0,\"properties\":{\"node_id\":\"\"}},{\"id\":2,\"type\":\"basic/const\",\"pos\":[100,110],\"size\":[180,30],\"flags\":{},\"order\":1,\"mode\":0,\"outputs\":[{\"name\":\"value\",\"type\":\"number\",\"links\":[1]}],\"properties\":{\"value\":42}},{\"id\":3,\"type\":\"basic/watch\",\"pos\":[350,110],\"size\":[140,26],\"flags\":{},\"order\":2,\"mode\":0,\"inputs\":[{\"name\":\"value\",\"type\":0,\"link\":1,\"label\":\"\"}],\"properties\":{}}],\"links\":[[1,2,0,3,0,0]],\"groups\":[],\"config\":{},\"extra\":{},\"version\":0.4}",
+              "on_event": "update"
+            }
+          ],
+          [
+            "FXGraphComponent",
+            {
+              "object_class": "FXGraphComponent",
+              "uid": "@COMP--61eb5b-512-143f524-26",
+              "enabled": true,
+              "title": null,
+              "use_antialiasing": false,
+              "frame": {
+                "width": 0,
+                "height": 0,
+                "filter_texture": true,
+                "precision": 0,
+                "format": 6407,
+                "adjust_aspect": false,
+                "use_depth_texture": true,
+                "use_stencil_buffer": false,
+                "num_extra_textures": 0,
+                "clone_after_unbind": false,
+                "name": null
+              },
+              "use_node_camera": false,
+              "graph_data": "{\"last_node_id\":2,\"last_link_id\":1,\"nodes\":[{\"id\":1,\"type\":\"scene/frame\",\"pos\":[100,100],\"size\":[140,86],\"flags\":{},\"order\":0,\"mode\":0,\"outputs\":[{\"name\":\"Color\",\"type\":\"Texture\",\"links\":[1]},{\"name\":\"Depth\",\"type\":\"Texture\",\"links\":null},{\"name\":\"Extra\",\"type\":\"Texture\",\"links\":null},{\"name\":\"Camera\",\"type\":\"Camera\",\"links\":null}],\"title\":\"Rendered Frame\",\"properties\":{}},{\"id\":2,\"type\":\"texture/toviewport\",\"pos\":[500,100],\"size\":[130,26],\"flags\":{},\"order\":1,\"mode\":0,\"inputs\":[{\"name\":\"Texture\",\"type\":\"Texture\",\"link\":1}],\"title\":\"Viewport\",\"properties\":{\"additive\":false,\"antialiasing\":false,\"filter\":true,\"disable_alpha\":true,\"gamma\":1,\"viewport\":[0,0,1,1]}}],\"links\":[[1,1,0,2,0,\"Texture\"]],\"groups\":[],\"config\":{},\"extra\":{},\"version\":0.4}"
+            }
+          ],
+          [
+            "GeometricPrimitive",
+            {
+              "uid": "@COMP-legacy-preview-cube",
+              "object_class": "GeometricPrimitive",
+              "enabled": true,
+              "geometry": 1,
+              "size": 4
+            }
+          ]
+        ],
+        "material": {
+          "material_class": "StandardMaterial",
+          "color": [
+            0.12,
+            0.69,
+            0.88
+          ],
+          "emissive": [
+            0.03,
+            0.16,
+            0.24,
+            0
+          ]
+        }
+      }
+    ],
+    "components": [
+      [
+        "GlobalInfo",
+        {
+          "ambient_color": {
+            "0": 0.20000000298023224,
+            "1": 0.20000000298023224,
+            "2": 0.20000000298023224
+          },
+          "irradiance_color": [
+            1,
+            1,
+            1
+          ],
+          "irradiance": null,
+          "textures": {},
+          "render_settings": null,
+          "uid": "@COMP--61eb5b-512-175e7a8-20",
+          "object_class": "GlobalInfo"
+        }
+      ],
+      [
+        "Camera",
+        {
+          "object_class": "Camera",
+          "uid": "@COMP--61eb5b-512-10330ba-21",
+          "layers": 3,
+          "enabled": true,
+          "type": 1,
+          "eye": [
+            7,
+            5,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "near": 0.1,
+          "far": 1000,
+          "fov": 45,
+          "aspect": 1,
+          "orthographic": [
+            -1,
+            1,
+            -1,
+            1
+          ],
+          "background_color": [
+            0.09,
+            0.11,
+            0.15,
+            1
+          ],
+          "frustum_size": 50,
+          "viewport": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "render_to_texture": false,
+          "frame": null,
+          "show_frame": true,
+          "clear_color": true,
+          "clear_depth": true
+        }
+      ],
+      [
+        "Light",
+        {
+          "enabled": true,
+          "illuminated_layers": 255,
+          "near": 1,
+          "far": 500,
+          "angle": 45,
+          "angle_end": 60,
+          "constant_diffuse": false,
+          "use_specular": true,
+          "att_start": 0,
+          "att_end": 1000,
+          "attenuation_type": 2,
+          "offset": 0,
+          "projective_texture": null,
+          "use_target": false,
+          "intensity": 1,
+          "frustum_size": 50,
+          "extra_texture": null,
+          "type": 1,
+          "position": {
+            "0": 4,
+            "1": 7,
+            "2": 9
+          },
+          "target": {
+            "0": 0,
+            "1": 0,
+            "2": 0
+          },
+          "extra": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "up": {
+            "0": 0,
+            "1": 1,
+            "2": 0
+          },
+          "color": {
+            "0": 1,
+            "1": 1,
+            "2": 1
+          },
+          "spot_cone": true,
+          "cast_shadows": false,
+          "uid": "@COMP--61eb5b-512-13826fc-22",
+          "object_class": "Light"
+        }
+      ]
+    ]
+  },
+  "layer_names": [
+    "main",
+    "secondary"
+  ],
+  "global_scripts": [],
+  "external_scripts": [],
+  "preloaded_resources": {},
+  "texture_atlas": null,
+  "local_resources": {}
+}

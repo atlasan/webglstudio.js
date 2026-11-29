@@ -622,7 +622,8 @@ var ExportModule = {
 	{
 		//it could be nice to add a dialog to config the player options here
 		var player_options = { 
-			resources: "./",
+			resources: ".",
+			allow_base_files: true,
 			scene_url: "scene.json"
 		};
 		zip.file( "config.json", JSON.stringify( player_options ) );
@@ -662,7 +663,10 @@ var ExportModule = {
 				zip.file( filename, file );
 
 			if(!files.length)
+			{
 				on_complete();
+				return;
+			}
 
 			//seek another file
 			filename = files.pop();

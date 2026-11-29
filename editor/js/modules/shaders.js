@@ -270,6 +270,7 @@ var ShadersModule = {
 		var inspector = this.inspector || EditorModule.inspector;
 		inspector.inspect( node );
 		this.inspected_node = node;
+		return true;
 	},
 
 	onRenderCanvasBackground: function()
