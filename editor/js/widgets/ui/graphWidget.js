@@ -63,7 +63,6 @@ GraphWidget.prototype.init = function( options )
 	this.graphcanvas.onDropItem = this.onDropItem.bind(this);
 	this.graphcanvas.onConnectionChange = function() { setTimeout( function(){LS.GlobalScene.refresh();},100); }
 	this.graphcanvas.onMouseDown = function(){ LiteGUI.focus_widget = this; }
-	this.graphcanvas.onKeyDown = function(e){ return this.processKey(e); }
 //	this.graphcanvas.onMenuNodeInputs = this.onMenuNodeInputs.bind(this);
 	this.graphcanvas.onMenuNodeOutputs = this.onMenuNodeOutputs.bind(this);
 	this.graphcanvas.getExtraMenuOptions = this.onGetExtraMenuOptions.bind(this);
@@ -315,6 +314,7 @@ GraphWidget.prototype.onShowNodePanel = function( node )
 	var inspector = this.inspector || EditorModule.inspector;
 	inspector.inspect( node, false, node.constructor.type );
 	this.inspected_node = node;
+	return true;
 }
 
 GraphWidget.prototype.onDetachGraph = function()
