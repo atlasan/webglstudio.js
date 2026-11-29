@@ -1,0 +1,212 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 6,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/attribute",
+      "title": "Horizontal UV",
+      "pos": [
+        40,
+        180
+      ],
+      "mode": 0,
+      "properties": {
+        "name": "coord",
+        "type": "vec2"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "vec2",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "utils/snippet",
+      "title": "Horizontal aperture",
+      "pos": [
+        215,
+        180
+      ],
+      "mode": 0,
+      "properties": {
+        "type": "float",
+        "code": "C = A.x"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "float",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "input/uniform",
+      "title": "Opening width",
+      "pos": [
+        50,
+        340
+      ],
+      "mode": 0,
+      "properties": {
+        "name": "opening",
+        "type": "float"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "float",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "output/discard",
+      "title": "Open the left panel",
+      "pos": [
+        470,
+        210
+      ],
+      "mode": 0,
+      "properties": {
+        "min_value": 0.5
+      },
+      "inputs": [
+        {
+          "name": "v",
+          "type": "float,vec2,vec3,vec4",
+          "link": 2
+        },
+        {
+          "name": "min",
+          "type": "float",
+          "link": 3
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": 5,
+      "type": "const/const",
+      "title": "Screen tint",
+      "pos": [
+        215,
+        30
+      ],
+      "mode": 0,
+      "properties": {
+        "type": "vec4",
+        "value": [
+          0.23,
+          0.61,
+          0.53,
+          1
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "vec4",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "output/fragcolor",
+      "title": "Fragment Color",
+      "pos": [
+        470,
+        45
+      ],
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 4
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "vec2"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      0,
+      "float"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      1,
+      "float"
+    ],
+    [
+      4,
+      5,
+      0,
+      6,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Perforated Screen"
+  },
+  "properties": [
+    {
+      "name": "opening",
+      "type": "float",
+      "value": 0.5
+    }
+  ],
+  "version": 0.4
+}

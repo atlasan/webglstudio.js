@@ -1,0 +1,190 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        65,
+        105
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    vec3 light = vec3(0.84, 0.22, 0.12);\n    vec3 dark = vec3(0.12, 0.25, 0.72);\n    vec3 color = mix(light, dark, step(0.5, v_coord.x));\n    gl_FragColor = vec4(color * (0.5 + 0.5 * v_coord.x), 0.75);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "links": [
+            1
+          ],
+          "type": "texture"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "texture/shader",
+      "pos": [
+        65,
+        270
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    float depth = mix(0.2, 0.9, step(0.5, v_coord.x));\n    gl_FragColor = vec4(vec3(depth), 1.0);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "links": [
+            4
+          ],
+          "type": "texture"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/motionBlur",
+      "pos": [
+        350,
+        105
+      ],
+      "mode": 0,
+      "properties": {
+        "enabled": true,
+        "intensity": 1,
+        "ghosting_mitigation": false,
+        "ghosting_threshold": 0.4,
+        "freeze_camera": false,
+        "low_quality": false,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "color",
+          "link": 1,
+          "type": "texture"
+        },
+        {
+          "name": "depth",
+          "link": 4,
+          "type": "texture"
+        },
+        {
+          "name": "camera",
+          "link": null,
+          "type": "Camera"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "links": [
+            5
+          ],
+          "type": "texture"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/copy",
+      "pos": [
+        605,
+        105
+      ],
+      "mode": 0,
+      "properties": {
+        "size": 0,
+        "precision": 3,
+        "generate_mipmaps": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "link": 5,
+          "type": "texture"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "links": [
+            3
+          ],
+          "type": "texture"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        810,
+        106
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "link": 3,
+          "type": "texture"
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      5,
+      0,
+      "texture"
+    ],
+    [
+      4,
+      6,
+      0,
+      5,
+      1,
+      "texture"
+    ],
+    [
+      5,
+      5,
+      0,
+      2,
+      0,
+      "texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Camera Tracking"
+  },
+  "version": 0.4
+}

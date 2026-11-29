@@ -1,0 +1,208 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        50,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    vec3 greenScreen = vec3(0.0, 1.0, 0.0);\n    vec3 foreground = vec3(1.0, 0.0, 0.5);\n    float inside = step(0.25, v_coord.x) * (1.0 - step(0.75, v_coord.x));\n    gl_FragColor = vec4(mix(greenScreen, foreground, inside), 1.0);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/matte",
+      "pos": [
+        300,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "key_color": [
+          0,
+          1,
+          0
+        ],
+        "threshold": 0.8,
+        "slope": 0.2,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "type": "Texture",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "texture/edges",
+      "pos": [
+        525,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "invert": false,
+        "threshold": false,
+        "factor": 1,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "Tex.",
+          "type": "Texture",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Edges",
+          "type": "Texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/blur",
+      "pos": [
+        750,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "iterations": 1,
+        "intensity": 1,
+        "scale": [
+          0,
+          0
+        ],
+        "preserve_aspect": false,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 1
+        },
+        {
+          "name": "Iterations",
+          "type": "number",
+          "link": null
+        },
+        {
+          "name": "Intensity",
+          "type": "number",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Blurred",
+          "type": "Texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        990,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    }
+  ],
+  "links": [
+    [
+      4,
+      1,
+      0,
+      5,
+      0,
+      "Texture"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      0,
+      "Texture"
+    ],
+    [
+      1,
+      6,
+      0,
+      2,
+      0,
+      "Texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

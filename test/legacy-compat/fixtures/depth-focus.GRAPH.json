@@ -1,0 +1,188 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/texture",
+      "pos": [
+        50,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "name": "camera-depth-fixture"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "links": [
+            1,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/linear_depth",
+      "pos": [
+        310,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "precision": 3,
+        "invert": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        530,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/depth_range",
+      "pos": [
+        310,
+        305
+      ],
+      "mode": 0,
+      "properties": {
+        "distance": 3,
+        "range": 2,
+        "only_depth": false,
+        "high_precision": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 4
+        },
+        {
+          "name": "Distance",
+          "type": "number",
+          "link": null
+        },
+        {
+          "name": "Range",
+          "type": "number",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "links": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "texture/preview",
+      "pos": [
+        590,
+        320
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 5
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "Texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ],
+    [
+      4,
+      1,
+      0,
+      5,
+      0,
+      "Texture"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      0,
+      "Texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

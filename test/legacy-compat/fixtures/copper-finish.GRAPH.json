@@ -1,0 +1,260 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "const/const",
+      "title": "Copper base color",
+      "pos": [
+        60,
+        65
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "vec4",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "type": "vec4",
+        "value": [
+          0.78,
+          0.31,
+          0.08,
+          1
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "type": "input/uniform",
+      "title": "surface_metallic",
+      "pos": [
+        60,
+        235
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "name": "surface_metallic",
+        "type": "float"
+      }
+    },
+    {
+      "id": 3,
+      "type": "input/uniform",
+      "title": "surface_roughness",
+      "pos": [
+        60,
+        330
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "name": "surface_roughness",
+        "type": "float"
+      }
+    },
+    {
+      "id": 4,
+      "type": "input/uniform",
+      "title": "pbr_light_direction",
+      "pos": [
+        60,
+        425
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec3",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "name": "pbr_light_direction",
+        "type": "vec3"
+      }
+    },
+    {
+      "id": 5,
+      "type": "lighting/pbr_metallic_roughness",
+      "pos": [
+        345,
+        180
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "base color",
+          "type": "vec4",
+          "link": 1
+        },
+        {
+          "name": "normal",
+          "type": "vec3",
+          "link": null
+        },
+        {
+          "name": "metallic",
+          "type": "float",
+          "link": 2
+        },
+        {
+          "name": "roughness",
+          "type": "float",
+          "link": 3
+        },
+        {
+          "name": "light direction",
+          "type": "vec3",
+          "link": 4
+        },
+        {
+          "name": "light intensity",
+          "type": "float",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "vec4",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {}
+    },
+    {
+      "id": 6,
+      "type": "output/fragcolor",
+      "title": "Fragment Color",
+      "pos": [
+        610,
+        215
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 5
+        }
+      ],
+      "outputs": [],
+      "properties": {}
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      5,
+      0,
+      "vec4"
+    ],
+    [
+      2,
+      2,
+      0,
+      5,
+      2,
+      "float"
+    ],
+    [
+      3,
+      3,
+      0,
+      5,
+      3,
+      "float"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      4,
+      "vec3"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4,
+  "object_class": "GraphCode",
+  "type": 2,
+  "properties": [
+    {
+      "name": "surface_metallic",
+      "type": "float",
+      "value": 0.0
+    },
+    {
+      "name": "surface_roughness",
+      "type": "float",
+      "value": 0.6
+    },
+    {
+      "name": "pbr_light_direction",
+      "type": "vec3",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "extra": {
+    "label": "Copper Finish"
+  }
+}

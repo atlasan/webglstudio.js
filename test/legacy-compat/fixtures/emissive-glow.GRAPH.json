@@ -1,0 +1,234 @@
+{
+  "last_node_id": 7,
+  "last_link_id": 6,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        50,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    vec2 uv = v_coord;\n    float hot = step(0.33, uv.x) * step(uv.x, 0.66) * step(0.25, uv.y) * step(uv.y, 0.75);\n    gl_FragColor = vec4(vec3(0.125, 0.0625, 0.03125) + hot * vec3(0.75, 0.65, 0.35), 0.25);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/color",
+      "mode": 0,
+      "pos": [
+        60,
+        315
+      ],
+      "properties": {
+        "color": [
+          0.3,
+          0.8,
+          0.45,
+          1
+        ],
+        "precision": 3
+      },
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/glow",
+      "pos": [
+        310,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "enabled": true,
+        "intensity": 0.5,
+        "persistence": 0.5,
+        "iterations": 3,
+        "threshold": 0.5,
+        "scale": 1,
+        "dirt_factor": 0.25,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "type": "Texture",
+          "link": 1
+        },
+        {
+          "name": "dirt",
+          "type": "Texture",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "glow",
+          "type": "Texture",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "average",
+          "type": "Texture",
+          "links": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        530,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    },
+    {
+      "id": 6,
+      "type": "texture/preview",
+      "pos": [
+        650,
+        365
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 5
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    },
+    {
+      "id": 7,
+      "type": "texture/preview",
+      "pos": [
+        650,
+        420
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 6
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "Texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ],
+    [
+      4,
+      5,
+      0,
+      2,
+      1,
+      "Texture"
+    ],
+    [
+      5,
+      2,
+      1,
+      6,
+      0,
+      "Texture"
+    ],
+    [
+      6,
+      2,
+      2,
+      7,
+      0,
+      "Texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

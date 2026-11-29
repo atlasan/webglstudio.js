@@ -1,0 +1,138 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/texture",
+      "pos": [
+        50,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "name": "compass-cross"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "tex",
+          "type": "Texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "basic/const",
+      "pos": [
+        45,
+        260
+      ],
+      "mode": 0,
+      "properties": {
+        "value": 0
+      },
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/cubemapToTexture2D",
+      "pos": [
+        310,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "yaw": 0
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "type": "texture",
+          "link": 1
+        },
+        {
+          "name": "yaw",
+          "type": "number",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        530,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "Texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ],
+    [
+      4,
+      5,
+      0,
+      2,
+      1,
+      "number"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

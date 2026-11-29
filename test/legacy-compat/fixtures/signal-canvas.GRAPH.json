@@ -1,0 +1,104 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 5,
+      "type": "basic/const",
+      "pos": [
+        60,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "value": 0
+      },
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/canvas2D",
+      "pos": [
+        300,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "ctx.fillStyle = v ? '#f2a64b' : '#1c78bc';\nctx.fillRect(0, 0, canvas.width, canvas.height / 2);\nif (v !== 2) {\n    ctx.fillStyle = '#e6543a';\n    ctx.fillRect(0, canvas.height / 2, canvas.width / 2, canvas.height / 2);\n}",
+        "width": 64,
+        "height": 32,
+        "clear": true,
+        "precision": 3,
+        "use_html_canvas": true
+      },
+      "inputs": [
+        {
+          "name": "v",
+          "type": 0,
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        570,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 3
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      4,
+      5,
+      0,
+      2,
+      0,
+      "number"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Signal Canvas"
+  },
+  "version": 0.4
+}

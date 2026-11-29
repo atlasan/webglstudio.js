@@ -1,0 +1,230 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/attribute",
+      "title": "Local Normal",
+      "pos": [
+        50,
+        90
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec3",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "name": "local_normal",
+        "type": "vec3"
+      }
+    },
+    {
+      "id": 2,
+      "type": "input/attribute",
+      "title": "Vertex Color",
+      "pos": [
+        50,
+        170
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec4",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "name": "vertex_color",
+        "type": "vec4"
+      }
+    },
+    {
+      "id": 3,
+      "type": "input/attribute",
+      "title": "Secondary UV",
+      "pos": [
+        340,
+        290
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec2",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "name": "uvs1",
+        "type": "vec2"
+      }
+    },
+    {
+      "id": 4,
+      "type": "utils/snippet",
+      "title": "Normal Tint",
+      "pos": [
+        340,
+        100
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "vec4",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "code": "C = vec4(abs(A) * B.rgb, 1.0)",
+        "type": "vec4"
+      }
+    },
+    {
+      "id": 5,
+      "type": "utils/snippet",
+      "title": "UV Accent",
+      "pos": [
+        625,
+        120
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 4
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "vec4",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "code": "C = vec4(A.r, A.g + B.x * 0.25, A.b, A.a)",
+        "type": "vec4"
+      }
+    },
+    {
+      "id": 6,
+      "type": "output/fragcolor",
+      "title": "Fragment Color",
+      "pos": [
+        930,
+        120
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 5
+        }
+      ],
+      "outputs": [],
+      "properties": {}
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      4,
+      0,
+      "vec3"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      1,
+      "vec4"
+    ],
+    [
+      3,
+      3,
+      0,
+      5,
+      1,
+      "vec2"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      0,
+      "vec4"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4,
+  "object_class": "GraphCode",
+  "type": 2,
+  "properties": [],
+  "extra": {
+    "label": "Geometry Tint"
+  }
+}

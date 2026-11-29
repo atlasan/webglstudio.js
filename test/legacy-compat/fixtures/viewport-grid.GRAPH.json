@@ -1,0 +1,114 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 3,
+  "last_link_id": 3,
+  "groups": [],
+  "config": {},
+  "version": 0.4,
+  "properties": [],
+  "extra": {
+    "label": "Viewport Grid"
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/screen_coordinates",
+      "pos": [
+        40,
+        60
+      ],
+      "outputs": [
+        {
+          "name": "normalized",
+          "type": "vec2",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "pixels",
+          "type": "vec2",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "utils/snippet",
+      "title": "Center grid and viewport offset tint",
+      "pos": [
+        290,
+        60
+      ],
+      "properties": {
+        "type": "vec4",
+        "code": "float centerX = step(0.47, A.x) * step(A.x, 0.53);\nfloat y = B.y / u_viewport.w;\nfloat centerY = step(0.47, y) * step(y, 0.53);\nvec2 origin = floor(16.0 * u_viewport.xy / u_viewport.zw + 0.5) / 16.0;\nC = vec4(0.2 + 0.4 * centerX, 0.2 + 0.4 * centerY, 0.15 + 0.3 * (origin.x + origin.y), 1.0)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "color",
+          "type": "vec4",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "output/fragcolor",
+      "pos": [
+        620,
+        60
+      ],
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 3
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "vec2"
+    ],
+    [
+      2,
+      1,
+      1,
+      2,
+      1,
+      "vec2"
+    ],
+    [
+      3,
+      2,
+      0,
+      3,
+      0,
+      "vec4"
+    ]
+  ]
+}

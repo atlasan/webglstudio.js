@@ -1,0 +1,280 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 9,
+  "last_link_id": 6,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/uniform",
+      "pos": [
+        35,
+        45
+      ],
+      "properties": {
+        "name": "offset_x",
+        "type": "float"
+      },
+      "outputs": [
+        {
+          "name": "x offset",
+          "type": "float",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "input/attribute",
+      "pos": [
+        35,
+        390
+      ],
+      "properties": {
+        "name": "coord",
+        "type": "vec2"
+      },
+      "outputs": [
+        {
+          "name": "uv",
+          "type": "vec2",
+          "links": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "utils/snippet",
+      "title": "Reverse the panel each half-second",
+      "pos": [
+        270,
+        45
+      ],
+      "properties": {
+        "type": "vec3",
+        "code": "C = vec3(A * (1.0 - 2.0 * step(0.5, fract(B))), 0.0, 0.0)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "vec3",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "output/vertex",
+      "pos": [
+        557,
+        45
+      ],
+      "inputs": [
+        {
+          "name": "offset",
+          "type": "vec3",
+          "link": 3
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "utils/snippet",
+      "pos": [
+        270,
+        230
+      ],
+      "properties": {
+        "type": "vec4",
+        "code": "C = vec4(0.2, 0.2 + 0.32 * fract(u_time), 0.55, 1.0)"
+      },
+      "outputs": [
+        {
+          "name": "color",
+          "type": "vec4",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "title": "Scene time tint",
+      "inputs": [
+        {
+          "name": "A",
+          "link": null,
+          "type": ""
+        },
+        {
+          "name": "B",
+          "link": null,
+          "type": ""
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "output/fragcolor",
+      "pos": [
+        557,
+        230
+      ],
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 4
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "input/scene_time",
+      "pos": [
+        35,
+        155
+      ],
+      "outputs": [
+        {
+          "name": "seconds",
+          "type": "float",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "utils/snippet",
+      "title": "Open the screen in the second half",
+      "pos": [
+        270,
+        390
+      ],
+      "properties": {
+        "type": "float",
+        "code": "C = 1.0 - step(0.5, fract(u_time)) * step(0.75, A.x)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "",
+          "link": 5
+        },
+        {
+          "name": "B",
+          "type": "",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "mask",
+          "type": "float",
+          "links": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "output/discard",
+      "pos": [
+        557,
+        390
+      ],
+      "properties": {
+        "min_value": 0.5
+      },
+      "inputs": [
+        {
+          "name": "v",
+          "type": "float,vec2,vec3,vec4",
+          "link": 6
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "float"
+    ],
+    [
+      2,
+      7,
+      0,
+      3,
+      1,
+      "float"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "vec3"
+    ],
+    [
+      4,
+      5,
+      0,
+      6,
+      0,
+      "vec4"
+    ],
+    [
+      5,
+      2,
+      0,
+      8,
+      0,
+      "vec2"
+    ],
+    [
+      6,
+      8,
+      0,
+      9,
+      0,
+      "float"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "properties": [
+    {
+      "name": "offset_x",
+      "type": "float",
+      "value": 0.9
+    }
+  ],
+  "extra": {
+    "label": "Clockwork Panel"
+  },
+  "version": 0.4
+}

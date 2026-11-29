@@ -1,0 +1,142 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "properties": [
+    {
+      "name": "environment",
+      "type": "cubemap",
+      "value": "fixtures/compass-cross-CUBECROSSL.png"
+    },
+    {
+      "name": "look_direction",
+      "type": "vec3",
+      "value": [
+        -1,
+        0,
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/uniform",
+      "pos": [
+        35,
+        60
+      ],
+      "properties": {
+        "name": "environment",
+        "type": "cubemap"
+      },
+      "outputs": [
+        {
+          "name": "environment",
+          "type": "samplerCube",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "input/uniform",
+      "pos": [
+        35,
+        155
+      ],
+      "properties": {
+        "name": "look_direction",
+        "type": "vec3"
+      },
+      "outputs": [
+        {
+          "name": "look_direction",
+          "type": "vec3",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "texture/samplerCube",
+      "pos": [
+        280,
+        60
+      ],
+      "inputs": [
+        {
+          "name": "cubemap",
+          "type": "samplerCube",
+          "link": 1
+        },
+        {
+          "name": "direction",
+          "type": "vec3",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "vec4",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "output/fragcolor",
+      "pos": [
+        520,
+        60
+      ],
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 3
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "samplerCube"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "vec3"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Environment Swatch"
+  },
+  "version": 0.4
+}

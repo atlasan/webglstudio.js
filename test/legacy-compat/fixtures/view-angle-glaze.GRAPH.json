@@ -1,0 +1,114 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 3,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/camera",
+      "pos": [
+        35,
+        60
+      ],
+      "outputs": [
+        {
+          "name": "world position",
+          "type": "vec3",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "view direction",
+          "type": "vec3",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "utils/snippet",
+      "title": "Glaze rim and camera tint",
+      "pos": [
+        285,
+        60
+      ],
+      "properties": {
+        "type": "vec4",
+        "code": "C = vec4(\n    0.18 + 0.55 * (1.0 - clamp(dot(normalize(v_normal), B), 0.0, 1.0)),\n    0.25 + 0.20 * abs(u_view[2].z),\n    0.38 + 0.10 * min(abs((u_viewprojection * vec4(B, 0.0)).w), 1.0)\n         + 0.08 * min(abs(A.x + u_camera_eye.x), 1.0), 1.0)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "vec4",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "output/fragcolor",
+      "pos": [
+        595,
+        60
+      ],
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 3
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "vec3"
+    ],
+    [
+      2,
+      1,
+      1,
+      2,
+      1,
+      "vec3"
+    ],
+    [
+      3,
+      2,
+      0,
+      3,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "properties": [],
+  "extra": {
+    "label": "View Angle Glaze"
+  },
+  "version": 0.4
+}

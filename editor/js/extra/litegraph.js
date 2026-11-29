@@ -18593,9 +18593,18 @@ if (typeof exports != "undefined") {
 			this._tex = new GL.Texture(w, h, {  type: type, format: gl.RGBA, filter: gl.LINEAR });
 		}
 		var tex = this._tex;
-		tex.drawTo(function() {
-			shader.uniforms(uniforms).draw(GL.Mesh.getScreenQuad());
-		});
+		var blend = gl.isEnabled(gl.BLEND);
+		var depth = gl.isEnabled(gl.DEPTH_TEST);
+		gl.disable(gl.BLEND);
+		gl.disable(gl.DEPTH_TEST);
+		try {
+			tex.drawTo(function() {
+				shader.uniforms(uniforms).draw(GL.Mesh.getScreenQuad());
+			});
+		} finally {
+			if (blend) gl.enable(gl.BLEND);
+			if (depth) gl.enable(gl.DEPTH_TEST);
+		}
 
 		this.setOutputData(0, this._tex);
 	};
@@ -18904,74 +18913,50 @@ void main() {\n\
 
 	LGraphTextureToViewport.prototype.onExecute = function() {
 		var tex = this.getInputData(0);
-		if (!tex) {
-			return;
+		if (!tex || tex.texture_type !== gl.TEXTURE_2D) return;
+		var rect = this.properties.viewport || [0, 0, 1, 1];
+		if (rect.length !== 4 || !Array.prototype.every.call(rect, Number.isFinite) || rect[2] <= 0 || rect[3] <= 0) return;
+		var linkedGamma = this.getInputData(1);
+		var gamma = Number.isFinite(linkedGamma) && linkedGamma > 0 ? linkedGamma : this.properties.gamma;
+		var inverseGamma = Number.isFinite(gamma) && gamma > 0 ? 1 / gamma : 1;
+		var type = this.properties.antialiasing ? "aa" : "gamma";
+		var shader = LGraphTextureToViewport["_" + type + "_shader"];
+		if (!shader) {
+			shader = LGraphTextureToViewport["_" + type + "_shader"] = new GL.Shader(
+				GL.Shader.SCREEN_VERTEX_SHADER, LGraphTextureToViewport[type + "_pixel_shader"]);
 		}
 
-		if (this.properties.disable_alpha) {
-			gl.disable(gl.BLEND);
-		} else {
-			gl.enable(gl.BLEND);
-			if (this.properties.additive) {
-				gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-			} else {
-				gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+		var oldViewport = LGraphTextureToViewport._prev_viewport;
+		oldViewport.set(gl.viewport_data);
+		var depth = gl.isEnabled(gl.DEPTH_TEST);
+		var blend = gl.isEnabled(gl.BLEND);
+		var blendParams = [gl.BLEND_SRC_RGB, gl.BLEND_DST_RGB, gl.BLEND_SRC_ALPHA, gl.BLEND_DST_ALPHA].map(function(p) { return gl.getParameter(p); });
+		var blendEquations = [gl.getParameter(gl.BLEND_EQUATION_RGB), gl.getParameter(gl.BLEND_EQUATION_ALPHA)];
+		tex.bind(0);
+		var oldFilter = gl.getTexParameter(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER);
+		try {
+			gl.disable(gl.DEPTH_TEST);
+			if (this.properties.disable_alpha) gl.disable(gl.BLEND);
+			else {
+				gl.enable(gl.BLEND);
+				gl.blendEquation(gl.FUNC_ADD);
+				gl.blendFunc(gl.SRC_ALPHA, this.properties.additive ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
 			}
-		}
-
-		gl.disable(gl.DEPTH_TEST);
-		var gamma = this.properties.gamma || 1.0;
-		if (this.isInputConnected(1)) {
-			gamma = this.getInputData(1);
-		}
-
-		tex.setParameter(
-			gl.TEXTURE_MAG_FILTER,
-			this.properties.filter ? gl.LINEAR : gl.NEAREST
-		);
-
-		var old_viewport = LGraphTextureToViewport._prev_viewport;
-		old_viewport.set( gl.viewport_data );
-		var new_view = this.properties.viewport;
-		gl.viewport( old_viewport[0] + old_viewport[2] * new_view[0], old_viewport[1] + old_viewport[3] * new_view[1], old_viewport[2] * new_view[2], old_viewport[3] * new_view[3] );
-		var viewport = gl.getViewport(); //gl.getParameter(gl.VIEWPORT);
-
-		if (this.properties.antialiasing) {
-			if (!LGraphTextureToViewport._shader) {
-				LGraphTextureToViewport._shader = new GL.Shader(
-					GL.Shader.SCREEN_VERTEX_SHADER,
-					LGraphTextureToViewport.aa_pixel_shader
-				);
-			}
-
-			var mesh = Mesh.getScreenQuad();
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, this.properties.filter === false ? gl.NEAREST : gl.LINEAR);
+			gl.viewport(oldViewport[0] + oldViewport[2] * rect[0], oldViewport[1] + oldViewport[3] * rect[1],
+				oldViewport[2] * rect[2], oldViewport[3] * rect[3]);
+			tex.toViewport(shader, {u_texture: 0, u_igamma: inverseGamma,
+				uViewportSize: [tex.width, tex.height], inverseVP: [1 / tex.width, 1 / tex.height]});
+		} finally {
 			tex.bind(0);
-			LGraphTextureToViewport._shader
-				.uniforms({
-					u_texture: 0,
-					uViewportSize: [tex.width, tex.height],
-					u_igamma: 1 / gamma,
-					inverseVP: [1 / tex.width, 1 / tex.height]
-				})
-				.draw(mesh);
-		} else {
-			if (gamma != 1.0) {
-				if (!LGraphTextureToViewport._gamma_shader) {
-					LGraphTextureToViewport._gamma_shader = new GL.Shader(
-						Shader.SCREEN_VERTEX_SHADER,
-						LGraphTextureToViewport.gamma_pixel_shader
-					);
-				}
-				tex.toViewport(LGraphTextureToViewport._gamma_shader, {
-					u_texture: 0,
-					u_igamma: 1 / gamma
-				});
-			} else {
-				tex.toViewport();
-			}
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, oldFilter);
+			gl.viewport(oldViewport[0], oldViewport[1], oldViewport[2], oldViewport[3]);
+			gl.blendEquationSeparate.apply(gl, blendEquations);
+			gl.blendFuncSeparate.apply(gl, blendParams);
+			if (blend) gl.enable(gl.BLEND);
+			else gl.disable(gl.BLEND);
+			if (depth) gl.enable(gl.DEPTH_TEST);
 		}
-
-		gl.viewport( old_viewport[0], old_viewport[1], old_viewport[2], old_viewport[3] );
 	};
 
 	LGraphTextureToViewport.prototype.onGetInputs = function() {
@@ -19175,7 +19160,7 @@ void main() {\n\
 			return;
 		}
 
-		if (this.properties.iterations < 1) {
+		if (this.properties.iterations < 1 || this.properties.precision === LGraphTexture.PASS_THROUGH) {
 			this.setOutputData(0, tex);
 			return;
 		}
@@ -19219,12 +19204,17 @@ void main() {\n\
 		for (var i = 0; i < iterations; ++i) {
 			offset[0] = 1 / width;
 			offset[1] = 1 / height;
-			width = width >> 1 || 0;
-			height = height >> 1 || 0;
+			width = Math.max(1, width >> 1);
+			height = Math.max(1, height >> 1);
 			target = GL.Texture.getTemporary(width, height, options);
 			temp.push(target);
+			var magFilter = origin.magFilter;
 			origin.setParameter(GL.TEXTURE_MAG_FILTER, GL.NEAREST);
-			origin.copyTo(target, shader, uniforms);
+			try {
+				origin.copyTo(target, shader, uniforms);
+			} finally {
+				origin.setParameter(GL.TEXTURE_MAG_FILTER, magFilter);
+			}
 			if (width == 1 && height == 1) {
 				break;
 			} //nothing else to do
@@ -19239,7 +19229,10 @@ void main() {\n\
 			GL.Texture.releaseTemporary(temp[i]);
 		}
 
-		if (this.properties.generate_mipmaps) {
+		var generateMipmaps = this.properties.generate_mipmaps &&
+			(gl.webgl_version > 1 || (GL.isPowerOfTwo(width) && GL.isPowerOfTwo(height)));
+		this._texture.setParameter(GL.TEXTURE_MIN_FILTER, generateMipmaps ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+		if (generateMipmaps) {
 			this._texture.bind(0);
 			gl.generateMipmap(this._texture.texture_type);
 			this._texture.unbind(0);
@@ -19836,11 +19829,12 @@ void main() {\n\
 	LGraphImageToTexture.prototype.onExecute = function() {
 		var img = this.getInputData(0);
 		if (!img) {
+			this.setOutputData(0, null);
 			return;
 		}
 
-		var width = img.videoWidth || img.width;
-		var height = img.videoHeight || img.height;
+		var width = img.videoWidth || img.naturalWidth || img.width;
+		var height = img.videoHeight || img.naturalHeight || img.height;
 
 		//this is in case we are using a webgl canvas already, no need to reupload it
 		if (img.gltexture) {
@@ -19848,8 +19842,14 @@ void main() {\n\
 			return;
 		}
 
+		if (!(width > 0 && height > 0) || ("naturalWidth" in img && !img.naturalWidth) ||
+			("videoWidth" in img && img.readyState < 2)) {
+			this.setOutputData(0, null);
+			return;
+		}
 		var temp = this._temp_texture;
 		if (!temp || temp.width != width || temp.height != height) {
+			if (temp) temp.delete();
 			this._temp_texture = new GL.Texture(width, height, {
 				format: gl.RGBA,
 				filter: gl.LINEAR
@@ -19863,6 +19863,7 @@ void main() {\n\
 				"image comes from an unsafe location, cannot be uploaded to webgl: " +
 					err
 			);
+			this.setOutputData(0, null);
 			return;
 		}
 
@@ -20023,64 +20024,65 @@ void main() {\n\
 	LGraphTextureEncode.desc = "Apply a texture atlas to encode a texture";
 
 	LGraphTextureEncode.prototype.onExecute = function() {
-		if (!this.isOutputConnected(0)) {
-			return;
-		} //saves work
+		if (!this.isOutputConnected(0)) return;
 
 		var tex = this.getInputData(0);
+		if (!tex || this.properties.precision === LGraphTexture.PASS_THROUGH || this.properties.enabled === false) {
+			this.setOutputData(0, tex || null);
+			return;
+		}
 
-		if (this.properties.precision === LGraphTexture.PASS_THROUGH || this.properties.enabled === false) {
+		var atlas = this.getInputData(1) || (this.properties.texture && LGraphTexture.getTexture(this.properties.texture));
+		if (!atlas || atlas.texture_type !== gl.TEXTURE_2D) {
 			this.setOutputData(0, tex);
 			return;
 		}
-
-		if (!tex) {
-			return;
-		}
-
-		var symbols_tex = this.getInputData(1);
-
-		if (!symbols_tex) {
-			symbols_tex = LGraphTexture.getTexture(this.properties.texture);
-		}
-
-		if (!symbols_tex) {
-			this.setOutputData(0, tex);
-			return;
-		}
-
-		symbols_tex.bind(0);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, this.properties.filter ? gl.LINEAR : gl.NEAREST );
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, this.properties.filter ? gl.LINEAR : gl.NEAREST );
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE );
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE );
-		gl.bindTexture(gl.TEXTURE_2D, null);
 
 		var uniforms = this._uniforms;
-		uniforms.u_row_simbols = Math.floor(this.properties.num_row_symbols);
-		uniforms.u_symbol_size = this.properties.symbol_size;
-		uniforms.u_brightness = this.properties.brightness;
+		uniforms.u_row_simbols = Number.isFinite(this.properties.num_row_symbols) ? Math.max(1, Math.floor(this.properties.num_row_symbols)) : 4;
+		uniforms.u_symbol_size = Number.isFinite(this.properties.symbol_size) ? Math.max(1, this.properties.symbol_size) : 16;
+		uniforms.u_brightness = Number.isFinite(this.properties.brightness) ? this.properties.brightness : 1;
 		uniforms.u_invert = this.properties.invert ? 1 : 0;
 		uniforms.u_colorize = this.properties.colorize ? 1 : 0;
 
-		this._tex = LGraphTexture.getTargetTexture( tex, this._tex, this.properties.precision );
+		// This pass reads the source while writing the target, so in-place rendering cannot be used.
+		var precision = this.properties.precision === LGraphTexture.REUSE ? LGraphTexture.DEFAULT : this.properties.precision;
+		this._tex = LGraphTexture.getTargetTexture(tex, this._tex, precision);
 		uniforms.u_res[0] = this._tex.width;
 		uniforms.u_res[1] = this._tex.height;
-		this._tex.bind(0);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST );
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST );
+		var mipmaps = this.properties.generate_mipmaps &&
+			(gl.webgl_version > 1 || (GL.isPowerOfTwo(this._tex.width) && GL.isPowerOfTwo(this._tex.height)));
 
-		this._tex.drawTo(function() {
-			symbols_tex.bind(1);
-			tex.toViewport(LGraphTextureEncode._shader, uniforms);
-		});
+		var parameters = [gl.TEXTURE_MAG_FILTER, gl.TEXTURE_MIN_FILTER, gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T];
+		var filter = this.properties.filter ? gl.LINEAR : gl.NEAREST;
+		var sampling = [filter, filter, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE];
+		atlas.bind(1);
+		var previous = parameters.map(function(parameter) { return gl.getTexParameter(gl.TEXTURE_2D, parameter); });
+		try {
+			parameters.forEach(function(parameter, index) {
+				gl.texParameteri(gl.TEXTURE_2D, parameter, sampling[index]);
+			});
+			gl.disable(gl.DEPTH_TEST);
+			gl.disable(gl.BLEND);
+			this._tex.drawTo(function() {
+				atlas.bind(1);
+				tex.toViewport(LGraphTextureEncode._shader, uniforms);
+			});
+		} finally {
+			atlas.bind(1);
+			parameters.forEach(function(parameter, index) {
+				gl.texParameteri(gl.TEXTURE_2D, parameter, previous[index]);
+			});
+			atlas.unbind(1);
+		}
 
-		if (this.properties.generate_mipmaps) {
+		this._tex.setParameter(gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+		this._tex.setParameter(gl.TEXTURE_MIN_FILTER, mipmaps ? gl.NEAREST_MIPMAP_NEAREST : gl.NEAREST);
+		if (mipmaps) {
 			this._tex.bind(0);
 			gl.generateMipmap(this._tex.texture_type);
 			this._tex.unbind(0);
 		}
-
 		this.setOutputData(0, this._tex);
 	};
 
@@ -20805,6 +20807,7 @@ void main() {\n\
 
 		var tex = this.getInputData(0);
 		if (!tex) {
+			this.setOutputData(0, null);
 			return;
 		}
 
@@ -20908,7 +20911,7 @@ void main() {\n\
 				float diff = abs(depth * u_camera_planes.y - u_distance);\n\
 				float dof = 1.0;\n\
 				if(diff <= u_range)\n\
-					dof = diff / u_range;\n\
+					dof = u_range > 0.0 ? diff / u_range : 0.0;\n\
 			   gl_FragColor = vec4(dof);\n\
 			#endif\n\
 		}\n\
@@ -20946,6 +20949,12 @@ void main() {\n\
 
 		var tex = this.getInputData(0);
 		if (!tex || (tex.format != gl.DEPTH_COMPONENT && tex.format != gl.DEPTH_STENCIL) ) {
+			this.setOutputData(0, null);
+			return;
+		}
+
+		if (this.properties.precision === LGraphTexture.PASS_THROUGH) {
+			this.setOutputData(0, tex);
 			return;
 		}
 
@@ -20954,7 +20963,7 @@ void main() {\n\
 		if ( !this._temp_texture || this._temp_texture.type != precision || this._temp_texture.width != tex.width || this._temp_texture.height != tex.height ) {
 			this._temp_texture = new GL.Texture(tex.width, tex.height, {
 				type: precision,
-				format: gl.RGB,
+				format: gl.RGBA,
 				filter: gl.LINEAR
 			});
 		}
@@ -21202,6 +21211,9 @@ LGraphTextureBlur.pixel_shader = "precision highp float;\n\
 	LGraphTextureGlow.prototype.onExecute = function() {
 		var tex = this.getInputData(0);
 		if (!tex) {
+			this.setOutputData(0, null);
+			this.setOutputData(1, null);
+			this.setOutputData(2, null);
 			return;
 		}
 
@@ -21214,6 +21226,8 @@ LGraphTextureBlur.pixel_shader = "precision highp float;\n\
 			this.getInputOrProperty("enabled") === false
 		) {
 			this.setOutputData(0, tex);
+			this.setOutputData(1, null);
+			this.setOutputData(2, null);
 			return;
 		}
 
@@ -21259,6 +21273,8 @@ LGraphTextureBlur.pixel_shader = "precision highp float;\n\
 		var iterations = this.getInputOrProperty("iterations");
 		iterations = Math.clamp(iterations, 1, 16) | 0;
 		var texel_size = uniforms.u_texel_size;
+		texel_size[0] = 1 / width;
+		texel_size[1] = 1 / height;
 		var intensity = this.getInputOrProperty("intensity");
 
 		uniforms.u_intensity = 1;
@@ -21521,7 +21537,7 @@ LGraphTextureBlur.pixel_shader = "precision highp float;\n\
 		//iterations
 		var radius = this.properties.radius;
 		radius = Math.min(
-			Math.floor(radius),
+			Math.max(0, Math.floor(radius)),
 			LGraphTextureKuwaharaFilter.max_radius
 		);
 		if (radius == 0) {
@@ -21530,7 +21546,7 @@ LGraphTextureBlur.pixel_shader = "precision highp float;\n\
 			return;
 		}
 
-		var intensity = this.properties.intensity;
+		var intensity = Math.max(0, Math.min(1, this.properties.intensity));
 
 		//blur sometimes needs an aspect correction
 		var aspect = LiteGraph.camera_aspect;
@@ -21554,6 +21570,8 @@ LGraphTextureBlur.pixel_shader = "precision highp float;\n\
 		var mesh = GL.Mesh.getScreenQuad();
 		tex.bind(0);
 
+		gl.disable(gl.BLEND);
+		gl.disable(gl.DEPTH_TEST);
 		this._temp_texture.drawTo(function() {
 			shader
 				.uniforms({
@@ -21625,7 +21643,7 @@ void main() {\n\
 		}\n\
 	}\n\
 	\n\
-	float min_sigma2 = 1e+2;\n\
+	float min_sigma2 = 1e20;\n\
 	m0 /= n;\n\
 	s0 = abs(s0 / n - m0 * m0);\n\
 	\n\
@@ -21661,6 +21679,7 @@ void main() {\n\
 		min_sigma2 = sigma2;\n\
 		gl_FragColor = vec4(m3, 1.0);\n\
 	}\n\
+	gl_FragColor.rgb = mix(texture2D(u_texture, v_coord).rgb, gl_FragColor.rgb, u_intensity);\n\
 }\n\
 ";
 
@@ -21727,6 +21746,8 @@ void main() {\n\
 		var p = this.properties.p;
 		var epsilon = this.properties.epsilon;
 		var phi = this.properties.phi;
+		gl.disable(gl.BLEND);
+		gl.disable(gl.DEPTH_TEST);
 		tex.bind(0);
 		this._temp_texture.drawTo(function() {
 			shader
@@ -21747,65 +21768,38 @@ void main() {\n\
 	};
 
 	//from https://github.com/RaymondMcGuire/GPU-Based-Image-Processing-Tools/blob/master/lib_webgl/scripts/main.js
-	LGraphTextureXDoGFilter.xdog_pixel_shader =
-		"\n\
-precision highp float;\n\
-uniform sampler2D src;\n\n\
-uniform float cvsHeight;\n\
-uniform float cvsWidth;\n\n\
-uniform float sigma;\n\
-uniform float k;\n\
-uniform float p;\n\
-uniform float epsilon;\n\
-uniform float phi;\n\
-varying vec2 v_coord;\n\n\
-float cosh(float val)\n\
-{\n\
-	float tmp = exp(val);\n\
-	float cosH = (tmp + 1.0 / tmp) / 2.0;\n\
-	return cosH;\n\
-}\n\n\
-float tanh(float val)\n\
-{\n\
-	float tmp = exp(val);\n\
-	float tanH = (tmp - 1.0 / tmp) / (tmp + 1.0 / tmp);\n\
-	return tanH;\n\
-}\n\n\
-float sinh(float val)\n\
-{\n\
-	float tmp = exp(val);\n\
-	float sinH = (tmp - 1.0 / tmp) / 2.0;\n\
-	return sinH;\n\
-}\n\n\
-void main(void){\n\
-	vec3 destColor = vec3(0.0);\n\
-	float tFrag = 1.0 / cvsHeight;\n\
-	float sFrag = 1.0 / cvsWidth;\n\
-	vec2 Frag = vec2(sFrag,tFrag);\n\
-	vec2 uv = gl_FragCoord.st;\n\
-	float twoSigmaESquared = 2.0 * sigma * sigma;\n\
-	float twoSigmaRSquared = twoSigmaESquared * k * k;\n\
-	int halfWidth = int(ceil( 1.0 * sigma * k ));\n\n\
-	const int MAX_NUM_ITERATION = 99999;\n\
-	vec2 sum = vec2(0.0);\n\
-	vec2 norm = vec2(0.0);\n\n\
-	for(int cnt=0;cnt<MAX_NUM_ITERATION;cnt++){\n\
-		if(cnt > (2*halfWidth+1)*(2*halfWidth+1)){break;}\n\
-		int i = int(cnt / (2*halfWidth+1)) - halfWidth;\n\
-		int j = cnt - halfWidth - int(cnt / (2*halfWidth+1)) * (2*halfWidth+1);\n\n\
-		float d = length(vec2(i,j));\n\
-		vec2 kernel = vec2( exp( -d * d / twoSigmaESquared ), \n\
-							exp( -d * d / twoSigmaRSquared ));\n\n\
-		vec2 L = texture2D(src, (uv + vec2(i,j)) * Frag).xx;\n\n\
-		norm += kernel;\n\
-		sum += kernel * L;\n\
-	}\n\n\
-	sum /= norm;\n\n\
-	float H = 100.0 * ((1.0 + p) * sum.x - p * sum.y);\n\
-	float edge = ( H > epsilon )? 1.0 : 1.0 + tanh( phi * (H - epsilon));\n\
-	destColor = vec3(edge);\n\
-	gl_FragColor = vec4(destColor, 1.0);\n\
-}";
+	LGraphTextureXDoGFilter.xdog_pixel_shader = `precision highp float;
+uniform sampler2D src;
+uniform float cvsWidth, cvsHeight;
+uniform float sigma, k, p, epsilon, phi;
+
+void main() {
+    float narrow = max(sigma, 0.05);
+    float wide = max(narrow * k, 0.05);
+    vec2 widths = vec2(narrow, wide);
+    vec2 denominator = 2.0 * widths * widths;
+    int radius = int(clamp(ceil(wide), 1.0, 10.0));
+    int diameter = 2 * radius + 1;
+    vec2 texel = 1.0 / vec2(cvsWidth, cvsHeight);
+    vec2 sum = vec2(0.0);
+    vec2 weights = vec2(0.0);
+
+    // Include the extra edge tap used by the original LiteGraph shader.
+    for (int tap = 0; tap <= 441; tap++) {
+        if (tap > diameter * diameter) break;
+        int row = tap / diameter;
+        vec2 offset = vec2(row - radius, tap - row * diameter - radius);
+        vec2 weight = exp(-dot(offset, offset) / denominator);
+        float value = texture2D(src, (gl_FragCoord.xy + offset) * texel).r;
+        sum += weight * value;
+        weights += weight;
+    }
+
+    vec2 mean = sum / weights;
+    float difference = 100.0 * ((1.0 + p) * mean.x - p * mean.y);
+    float ramp = exp(clamp(2.0 * max(phi, 0.0) * (difference - epsilon), -80.0, 0.0));
+    gl_FragColor = vec4(vec3(2.0 * ramp / (1.0 + ramp)), 1.0);
+}`;
 
 	LiteGraph.registerNodeType("texture/xDoG", LGraphTextureXDoGFilter);
 
@@ -21823,95 +21817,84 @@ void main(void){\n\
 	LGraphTextureWebcam.is_webcam_open = false;
 
 	LGraphTextureWebcam.prototype.openStream = function() {
-		if (!navigator.getUserMedia) {
-			//console.log('getUserMedia() is not supported in your browser, use chrome and enable WebRTC from about://flags');
+		if (this._request || this._webcam_stream || this._failed) return;
+		var request = this._request = {};
+		var self = this;
+		function fail(error) {
+			if (self._request !== request) return;
+			self.closeStream();
+			self._failed = true;
+			self.boxcolor = "red";
+			self.trigger("stream_error", error);
+		}
+		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+			fail(new Error("Camera capture is unavailable."));
 			return;
 		}
+		navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: this.properties.facingMode}}).then(function(stream) {
+			if (self._request !== request) {
+				stream.getTracks().forEach(function(track) { track.stop(); });
+				return;
+			}
+			self._webcam_stream = stream;
+			stream.getVideoTracks().forEach(function(track) {
+				track.addEventListener("ended", function() {
+					if (self._webcam_stream !== stream) return;
+					self.closeStream();
+					self._failed = true;
+				}, {once: true});
+			});
+			var video = self._video = document.createElement("video");
+			video.muted = video.playsInline = true;
+			video.srcObject = stream;
+			return video.play().then(function() {
+				if (self._request === request) self._request = null;
+			});
+		}).catch(fail);
+	};
 
-		this._waiting_confirmation = true;
-
-		// Not showing vendor prefixes.
-		var constraints = {
-			audio: false,
-			video: { facingMode: this.properties.facingMode }
-		};
-		navigator.mediaDevices
-			.getUserMedia(constraints)
-			.then(this.streamReady.bind(this))
-			.catch(onFailSoHard);
-
-		var that = this;
-		function onFailSoHard(e) {
-			LGraphTextureWebcam.is_webcam_open = false;
-			console.log("Webcam rejected", e);
-			that._webcam_stream = false;
-			that.boxcolor = "red";
-			that.trigger("stream_error");
+	LGraphTextureWebcam.prototype.unpublish = function() {
+		if (!this._publishedName) return;
+		var container = LGraphTexture.getTexturesContainer();
+		if (container[this._publishedName] === this._video_texture) {
+			if (this._previousTexture === undefined) delete container[this._publishedName];
+			else container[this._publishedName] = this._previousTexture;
 		}
+		this._publishedName = null;
+		this._previousTexture = undefined;
 	};
 
 	LGraphTextureWebcam.prototype.closeStream = function() {
-		if (this._webcam_stream) {
-			var tracks = this._webcam_stream.getTracks();
-			if (tracks.length) {
-				for (var i = 0; i < tracks.length; ++i) {
-					tracks[i].stop();
-				}
-			}
-			LGraphTextureWebcam.is_webcam_open = false;
-			this._webcam_stream = null;
-			this._video = null;
-			this.boxcolor = "black";
-			this.trigger("stream_closed");
+		this._request = null;
+		this._failed = false;
+		this.unpublish();
+		var stream = this._webcam_stream;
+		if (this._video_texture) this._video_texture.delete();
+		if (this._video) {
+			this._video.pause();
+			this._video.srcObject = null;
 		}
+		this._video_texture = this._video = this._webcam_stream = null;
+		if (stream) stream.getTracks().forEach(function(track) { track.stop(); });
+		this.boxcolor = "black";
+		LGraphTextureWebcam.is_webcam_open = false;
+		this.setOutputData(0, null);
+		for (var i = 1; i < this.outputs.length; i++) {
+			if (this.outputs[i].name === "width" || this.outputs[i].name === "height") this.setOutputData(i, 0);
+		}
+		if (stream) this.trigger("stream_closed");
 	};
 
-	LGraphTextureWebcam.prototype.streamReady = function(localMediaStream) {
-		this._webcam_stream = localMediaStream;
-		//this._waiting_confirmation = false;
-		this.boxcolor = "green";
-		var video = this._video;
-		if (!video) {
-			video = document.createElement("video");
-			video.autoplay = true;
-			video.srcObject = localMediaStream;
-			this._video = video;
-			//document.body.appendChild( video ); //debug
-			//when video info is loaded (size and so)
-			video.onloadedmetadata = function(e) {
-				// Ready to go. Do some stuff.
-				LGraphTextureWebcam.is_webcam_open = true;
-				console.log(e);
-			};
-		}
-		this.trigger("stream_ready", video);
-	};
-
-	LGraphTextureWebcam.prototype.onPropertyChanged = function(
-		name,
-		value
-	) {
-		if (name == "facingMode") {
-			this.properties.facingMode = value;
-			this.closeStream();
-			this.openStream();
-		}
+	LGraphTextureWebcam.prototype.onPropertyChanged = function(name) {
+		if (name === "facingMode") this.closeStream();
 	};
 
 	LGraphTextureWebcam.prototype.onRemoved = function() {
-		if (!this._webcam_stream) {
-			return;
-		}
+		this.closeStream();
+	};
 
-		var tracks = this._webcam_stream.getTracks();
-		if (tracks.length) {
-			for (var i = 0; i < tracks.length; ++i) {
-				tracks[i].stop();
-			}
-		}
-
-		this._webcam_stream = null;
-		this._video = null;
+	LGraphTextureWebcam.prototype.onStop = function() {
+		this.closeStream();
 	};
 
 	LGraphTextureWebcam.prototype.onDrawBackground = function(ctx) {
@@ -21943,46 +21926,40 @@ void main(void){\n\
 	};
 
 	LGraphTextureWebcam.prototype.onExecute = function() {
-		if (this._webcam_stream == null && !this._waiting_confirmation) {
-			this.openStream();
-		}
-
-		if (!this._video || !this._video.videoWidth) {
+		var name = typeof this.properties.texture_name === "string" ? this.properties.texture_name : "";
+		if (!name && !this.outputs.some(function(slot) { return slot.links && slot.links.length; })) {
+			if (this._webcam_stream || this._request) this.closeStream();
 			return;
 		}
-
-		var width = this._video.videoWidth;
-		var height = this._video.videoHeight;
-
-		var temp = this._video_texture;
-		if (!temp || temp.width != width || temp.height != height) {
-			this._video_texture = new GL.Texture(width, height, {
-				format: gl.RGB,
-				filter: gl.LINEAR
-			});
+		if (!this._webcam_stream && !this._request && !this._failed) this.openStream();
+		var video = this._video;
+		if (!video || video.readyState < 2 || !video.videoWidth) return;
+		var width = video.videoWidth;
+		var height = video.videoHeight;
+		var previous = this._video_texture;
+		if (!previous || previous.width !== width || previous.height !== height) {
+			this.unpublish();
+			if (previous) previous.delete();
+			this._video_texture = new GL.Texture(width, height, {format: gl.RGB, filter: gl.LINEAR});
 		}
-
-		this._video_texture.uploadImage(this._video);
+		if (name !== this._publishedName) this.unpublish();
+		this._video_texture.uploadImage(video);
 		this._video_texture.version = ++this.version;
-
-		if (this.properties.texture_name) {
+		if (name) {
 			var container = LGraphTexture.getTexturesContainer();
-			container[this.properties.texture_name] = this._video_texture;
+			if (!this._publishedName) this._previousTexture = Object.prototype.hasOwnProperty.call(container, name) ? container[name] : undefined;
+			this._publishedName = name;
+			container[name] = this._video_texture;
 		}
-
 		this.setOutputData(0, this._video_texture);
-		for (var i = 1; i < this.outputs.length; ++i) {
-			if (!this.outputs[i]) {
-				continue;
-			}
-			switch (this.outputs[i].name) {
-				case "width":
-					this.setOutputData(i, this._video.videoWidth);
-					break;
-				case "height":
-					this.setOutputData(i, this._video.videoHeight);
-					break;
-			}
+		for (var i = 1; i < this.outputs.length; i++) {
+			if (this.outputs[i].name === "width") this.setOutputData(i, width);
+			if (this.outputs[i].name === "height") this.setOutputData(i, height);
+		}
+		if (!previous) {
+			this.boxcolor = "green";
+			LGraphTextureWebcam.is_webcam_open = true;
+			this.trigger("stream_ready", video);
 		}
 	};
 
@@ -21996,7 +21973,7 @@ void main(void){\n\
 		];
 	};
 
-	LiteGraph.registerNodeType("texture/webcam", LGraphTextureWebcam);
+LiteGraph.registerNodeType("texture/webcam", LGraphTextureWebcam);
 
 	//from https://github.com/spite/Wagner
 	function LGraphLensFX() {
@@ -22041,17 +22018,18 @@ void main(void){\n\
 			return;
 		}
 
+		var type = LGraphTexture.getTextureType(this.properties.precision, tex);
 		var temp = this._temp_texture;
 		if (
 			!temp ||
 			temp.width != tex.width ||
 			temp.height != tex.height ||
-			temp.type != tex.type
+			temp.type != type
 		) {
 			temp = this._temp_texture = new GL.Texture(
 				tex.width,
 				tex.height,
-				{ type: tex.type, format: gl.RGBA, filter: gl.LINEAR }
+				{ type: type, format: gl.RGBA, filter: gl.LINEAR }
 			);
 		}
 
@@ -22073,6 +22051,7 @@ void main(void){\n\
 
 		//apply shader
 		gl.disable(gl.DEPTH_TEST);
+		gl.disable(gl.BLEND);
 		temp.drawTo(function() {
 			tex.bind(0);
 			shader.uniforms(uniforms).draw(GL.Mesh.getScreenQuad());
@@ -22150,37 +22129,48 @@ void main(void){\n\
 	};
 
 	LGraphTextureFromData.prototype.onExecute = function() {
-		if (!this.isOutputConnected(0)) {
-			return;
-		} //saves work
-
+		if (!this.isOutputConnected(0)) return;
 		var data = this.getInputData(0);
-		if(!data)
-			return;
-
 		var channels = this.properties.channels;
-		var w = this.properties.width;
-		var h = this.properties.height;
-		if(!w || !h)
-		{
-			w = Math.floor(data.length / channels);
+		var w = Math.floor(this.properties.width);
+		var h = Math.floor(this.properties.height);
+		if (!w || !h) {
+			w = Math.floor((data && data.length) / channels);
 			h = 1;
 		}
-		var format = gl.RGBA;
-		if( channels == 3 )
-			format = gl.RGB;
-		else if( channels == 1 )
-			format = gl.LUMINANCE;
-
-		var temp = this._temp_texture;
-		var type = LGraphTexture.getTextureType( this.properties.precision );
-		if ( !temp || temp.width != w || temp.height != h || temp.type != type ) {
-			temp = this._temp_texture = new GL.Texture( w, h, { type: type, format: format, filter: gl.LINEAR } );
+		var maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+		if ((!Array.isArray(data) && !ArrayBuffer.isView(data)) || ![1, 3, 4].includes(channels) ||
+			!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > maxSize || h > maxSize ||
+			!(data.length >= w * h * channels)) {
+			this.setOutputData(0, null);
+			return;
 		}
 
-		temp.uploadData( data );
+		var type = LGraphTexture.getTextureType(this.properties.precision);
+		if (this.properties.precision === LGraphTexture.HIGH && !(data instanceof Uint16Array) &&
+			(gl.webgl_version > 1 || gl.extensions["OES_texture_float"])) {
+			type = gl.FLOAT;
+		}
+		var half = type === GL.HALF_FLOAT_OES || type === gl.HALF_FLOAT;
+		var temp = this._temp_texture;
+		if (!temp || temp.width !== w || temp.height !== h || temp.type !== type) {
+			if (temp) temp.delete();
+			var filter = type === gl.FLOAT && !gl.extensions["OES_texture_float_linear"] ? gl.NEAREST : gl.LINEAR;
+			temp = this._temp_texture = new GL.Texture(w, h, {type: type, format: gl.RGBA, filter: filter});
+			this._pixels = half ? new Uint16Array(w * h * 4) :
+				type === gl.FLOAT ? new Float32Array(w * h * 4) : new Uint8ClampedArray(w * h * 4);
+		}
+		var opaque = half ? 0x3c00 : type === gl.UNSIGNED_BYTE ? 255 : 1;
+		var pixels = this._pixels;
+		for (var i = 0, j = 0; j < pixels.length; i += channels, j += 4) {
+			pixels[j] = data[i];
+			pixels[j + 1] = channels === 1 ? data[i] : data[i + 1];
+			pixels[j + 2] = channels === 1 ? data[i] : data[i + 2];
+			pixels[j + 3] = channels === 4 ? data[i + 3] : opaque;
+		}
+		temp.uploadData(pixels, {no_flip: true});
 		this.setOutputData(0, temp);
-	}
+	};
 
 	LiteGraph.registerNodeType("texture/fromdata", LGraphTextureFromData);
 
@@ -22220,6 +22210,11 @@ void main(void){\n\
 
 		var tex = this.getInputData(0);
 
+		if (tex && this.properties.precision === LGraphTexture.PASS_THROUGH) {
+			this.setOutputData(0, tex);
+			return;
+		}
+
 		var temp = this._temp_texture;
 		if(!tex) //generate one texture, nothing else
 		{
@@ -22249,6 +22244,7 @@ void main(void){\n\
 		//apply shader
 		temp.drawTo(function() {
 			gl.disable(gl.DEPTH_TEST);
+			gl.disable(gl.BLEND);
 			tex.bind(0);
 			curve_texture.bind(1);
 			shader.uniforms(uniforms).draw(GL.Mesh.getScreenQuad());
@@ -22312,7 +22308,9 @@ void main(void){\n\
 
 	LGraphTextureCurve.prototype.onConfigure = function(o)
 	{
-		this._points = o.curves;
+		for (var channel in this._points)
+			if (o.curves && Array.isArray(o.curves[channel]) && o.curves[channel].length >= 2)
+				this._points[channel] = o.curves[channel].map(function(point) { return point.slice(); });
 		if(this.curve_editor)
 			curve_editor.points = this._points;
 		this._must_update = true;
@@ -22337,9 +22335,9 @@ void main(void){\n\
 
 	LGraphTextureCurve.prototype.onMouseUp = function(e, localpos, graphcanvas)
 	{
-		if(this.curve_editor)
-			return this.curve_editor.onMouseUp([localpos[0],localpos[1]-this.curve_offset], graphcanvas);
 		this.captureInput(false);
+		if(this.curve_editor)
+			return this.curve_editor.onMouseUp();
 	}
 
 	LGraphTextureCurve.channel_line_colors = { "RGB":"#666","R":"#F33","G":"#3F3","B":"#33F" };
@@ -22712,36 +22710,24 @@ void main(void){\n\
 		) {
 			temp = this._texture = new GL.Texture(w, h, {
 				type: type,
-				format: gl.RGB,
+				format: gl.RGBA,
 				filter: gl.LINEAR
 			});
 		}
 
-		var persistence = this.getInputOrProperty("persistence");
-		var octaves = this.getInputOrProperty("octaves");
+		var persistence = Math.max(0, Math.min(1, this.getInputOrProperty("persistence")));
+		var octaves = Math.max(1, Math.min(50, Math.floor(this.getInputOrProperty("octaves"))));
 		var offset = this.getInputOrProperty("offset");
 		var scale = this.getInputOrProperty("scale");
 		var amplitude = this.getInputOrProperty("amplitude");
 		var seed = this.getInputOrProperty("seed");
 
 		//reusing old texture
-		var key =
-			"" +
-			w +
-			h +
-			type +
-			persistence +
-			octaves +
-			scale +
-			seed +
-			offset[0] +
-			offset[1] +
-			amplitude;
+		var key = JSON.stringify([w, h, type, persistence, octaves, scale, seed, offset[0], offset[1], amplitude]);
 		if (key == this._key) {
 			this.setOutputData(0, temp);
 			return;
 		}
-		this._key = key;
 
 		//gather uniforms
 		var uniforms = this._uniforms;
@@ -22770,6 +22756,7 @@ void main(void){\n\
 			shader.uniforms(uniforms).draw(GL.Mesh.getScreenQuad());
 		});
 
+		this._key = key;
 		this.setOutputData(0, temp);
 	};
 
@@ -22824,7 +22811,7 @@ void main(void){\n\
 		void main() {\n\
 			vec2 uv = v_coord * u_scale * u_viewport + u_offset * u_scale;\n\
 			vec4 color = vec4( pNoise( uv, u_octaves ) * u_amplitude );\n\
-			gl_FragColor = color;\n\
+			gl_FragColor = vec4(color.rgb, 1.0);\n\
 		}";
 
 	LiteGraph.registerNodeType("texture/perlin", LGraphTexturePerlin);
@@ -22842,7 +22829,7 @@ void main(void){\n\
 		};
 		this._func = null;
 		this._temp_texture = null;
-		this.compileCode();
+		this.compileCode(this.properties.code);
 	}
 
 	LGraphTextureCanvas2D.title = "Canvas2D";
@@ -22868,6 +22855,7 @@ void main(void){\n\
 		if( !LiteGraph.allow_scripts )
 			return;
 
+		this._compiledCode = code;
 		try {
 			this._func = new Function( "canvas", "ctx", "time", "script","v", code );
 			this.boxcolor = "#00FF00";
@@ -22879,6 +22867,15 @@ void main(void){\n\
 	};
 
 	LGraphTextureCanvas2D.prototype.onExecute = function() {
+		if (!LiteGraph.allow_scripts) {
+		    this._compiledCode = null;
+		    this.setOutputData(0, null);
+		    return;
+		}
+		if (this._compiledCode !== this.properties.code || (!this._func && !this.boxcolor)) {
+		    this.compileCode(this.properties.code);
+		}
+		if (!this._func) this.setOutputData(0, null);
 		var func = this._func;
 		if (!func || !this.isOutputConnected(0)) {
 			return;
@@ -22907,11 +22904,11 @@ void main(void){\n\
 		var time = this.graph.getTime();
 		var ctx = gl;
 		var canvas = gl.canvas;
-		if( this.properties.use_html_canvas || !global.enableWebGLCanvas )
+		if( this.properties.use_html_canvas || typeof gl.start2D !== "function" )
 		{
 			if(!this._canvas)
 			{
-				canvas = this._canvas = createCanvas(width.height);
+				canvas = this._canvas = createCanvas(width, height);
 				ctx = this._ctx = canvas.getContext("2d");
 			}
 			else
@@ -22919,8 +22916,10 @@ void main(void){\n\
 				canvas = this._canvas;
 				ctx = this._ctx;
 			}
-			canvas.width = width;
-			canvas.height = height;
+			if (canvas.width !== width || canvas.height !== height) {
+			    canvas.width = width;
+			    canvas.height = height;
+			}
 		}
 
 		if(ctx == gl) //using Canvas2DtoWebGL
@@ -22951,6 +22950,7 @@ void main(void){\n\
 			if(properties.clear)
 				ctx.clearRect(0,0,canvas.width,canvas.height);
 
+			ctx.save();
 			try {
 				if (func_context.draw) {
 					func_context.draw.call(this, canvas, ctx, time, func_context, v);
@@ -22962,6 +22962,8 @@ void main(void){\n\
 				this.boxcolor = "#FF0000";
 				console.error("Error executing script");
 				console.error(err);
+			} finally {
+				ctx.restore();
 			}
 			temp.uploadImage( canvas );
 		}
@@ -23079,17 +23081,20 @@ void main(void){\n\
 	LGraphCubemapToTexture2D.desc = "Transforms a CUBEMAP texture into a TEXTURE2D in Polar Representation";
 
 	LGraphCubemapToTexture2D.prototype.onExecute = function() {
-		if (!this.isOutputConnected(0))
-			return;
-
+		if (!this.isOutputConnected(0)) return;
 		var tex = this.getInputData(0);
-		if ( !tex || tex.texture_type != GL.TEXTURE_CUBE_MAP )
+		if (!tex || tex.texture_type !== GL.TEXTURE_CUBE_MAP || !(tex.height > 0)) {
+			this.setOutputData(0, null);
 			return;
-		if( this._last_tex && ( this._last_tex.height != tex.height || this._last_tex.type != tex.type ))
+		}
+		var size = Math.max(1, Math.min(tex.height, Math.floor(gl.getParameter(gl.MAX_TEXTURE_SIZE) / 2)));
+		if (this._last_tex && (this._last_tex.height !== size || this._last_tex.type !== tex.type)) {
+			this._last_tex.delete();
 			this._last_tex = null;
+		}
 		var yaw = this.getInputOrProperty("yaw");
-		this._last_tex = GL.Texture.cubemapToTexture2D( tex, tex.height, this._last_tex, true, yaw );
-		this.setOutputData( 0, this._last_tex );
+		this._last_tex = GL.Texture.cubemapToTexture2D(tex, size, this._last_tex, true, Number.isFinite(yaw) ? yaw : 0);
+		this.setOutputData(0, this._last_tex);
 	};
 
 	LiteGraph.registerNodeType( "texture/cubemapToTexture2D", LGraphCubemapToTexture2D );
@@ -23185,12 +23190,14 @@ void main(void){\n\
 		node_ctor.prototype.clearDestination = function(){ this.shader_destination = {};  }
 		node_ctor.prototype.propagateDestination = function propagateDestination( dest_name )
 		{
+			if(this.shader_destination[ dest_name ])
+				return;
 			this.shader_destination[ dest_name ] = true;
 			if(this.inputs)
 			for(var i = 0; i < this.inputs.length; ++i)
 			{
 				var origin_node = this.getInputNode(i);
-				if(origin_node)
+				if(origin_node && origin_node.propagateDestination)
 					origin_node.propagateDestination( dest_name );
 			}
 		}
@@ -23221,7 +23228,7 @@ void main(void){\n\
 
 	function getOutputLinkID( node, slot )
 	{
-		if (!node.isOutputConnected(0))
+		if (!node.isOutputConnected(slot))
 			return null;
 		return "link_" + node.id + "_" + slot;
 	}
@@ -23307,6 +23314,8 @@ void main(void){\n\
 		this._codeparts = {};
 	}
 
+	LGShaders.ShaderContext = LGShaderContext;
+
 	LGShaderContext.prototype.clear = function()
 	{
 		this._uniforms = {};
@@ -23331,15 +23340,35 @@ void main(void){\n\
 		}
 	}
 
-	LGShaderContext.prototype.computeShaderCode = function()
+	LGShaderContext.prototype.computeCodeBlocks = function( graph )
+	{
+		this.clear();
+		var fragment = graph.findNodesByType("output/fragcolor")[0];
+		if(!fragment)
+			return null;
+
+		graph.sendEventToAllNodes("clearDestination");
+		var vertex = graph.findNodesByType("output/vertex")[0];
+		if(vertex)
+			vertex.propagateDestination("vs");
+		fragment.propagateDestination("fs");
+		graph.sendEventToAllNodes("onGetCode", this);
+		return this.getCodeBlocks();
+	}
+
+	LGShaderContext.prototype.getCodeBlocks = function()
 	{
 		var uniforms = "";
 		for(var i in this._uniforms)
 			uniforms += "uniform " + this._uniforms[i] + " " + i + ";\n";
 
-		var parts = this._codeparts;
-		parts.uniforms = uniforms;
+		this._codeparts.uniforms = uniforms;
+		return this._codeparts;
+	}
 
+	LGShaderContext.prototype.computeShaderCode = function()
+	{
+		var parts = this.getCodeBlocks();
 		var vs_code = GL.Shader.replaceCodeUsingContext( this.vs_template, parts );
 		var fs_code = GL.Shader.replaceCodeUsingContext( this.fs_template, parts );
 		return {
@@ -23586,28 +23615,8 @@ gl_FragColor = color;\n\
 		if(this._shader && this._shader._version == this.subgraph._version)
 			return this._shader;
 
-		//prepare context
-		this._context.clear();
-
-		//grab output nodes
-		var vertexout = this.subgraph.findNodesByType("output/vertex");
-		vertexout = vertexout && vertexout.length ? vertexout[0] : null;
-		var fragmentout = this.subgraph.findNodesByType("output/fragcolor");
-		fragmentout = fragmentout && fragmentout.length ? fragmentout[0] : null;
-
-		if(!fragmentout) //??
-			return null; 
-
-		this.subgraph.sendEventToAllNodes( "clearDestination" );
-
-		//propagate back destinations
-		if(vertexout)
-			vertexout.propagateDestination("vs");
-		if(fragmentout)
-			fragmentout.propagateDestination("fs");
-
-		//gets code from graph
-		this.subgraph.sendEventToAllNodes("onGetCode", this._context );
+		if(!this._context.computeCodeBlocks( this.subgraph ))
+			return null;
 
 		//compile shader
 		var shader = this._context.computeShader();
@@ -23817,52 +23826,60 @@ gl_FragColor = color;\n\
 		return "Const";
 	}
 
-	LGraphShaderConstant.prototype.onPropertyChanged = function(name,value)
+	LGraphShaderConstant.prototype.onPropertyChanged = function(name, value, previous)
 	{
-		var that = this;
+		if(previous === undefined)
+			return; // onConfigure rebuilds the widgets after the saved slots and properties are in place
 		if(name == "type")
 		{
-			if(this.outputs[0].type != value)
-			{
-				this.disconnectOutput(0);
-				this.outputs[0].type = value;
-				this.widgets.length = 1; //remove extra widgets
-				this.updateWidgets();
-			}
+			this.disconnectOutput(0);
+			this.onConfigure();
 		}
+		else if(name == "value" && Array.isArray(value))
+		{
+			for(var i = 0; i < value.length && i + 1 < this.widgets.length; ++i)
+				this.widgets[i + 1].value = value[i];
+		}
+		if(this.graph)
+			this.graph._version++;
 	}
 
-	LGraphShaderConstant.prototype.updateWidgets = function( old_value )
+	LGraphShaderConstant.prototype.onConfigure = function()
 	{
-		var that = this;
-		var old_value = this.properties.value;
-		var options = { step: 0.01 };
-		switch(this.properties.type)
+		this.outputs[0].type = this.properties.type;
+		this.widgets[0].value = this.properties.type;
+		this.widgets.length = 1;
+		this.updateWidgets();
+	}
+
+	LGraphShaderConstant.prototype.updateWidgets = function()
+	{
+		var type = this.properties.type;
+		var value = this.properties.value;
+		if(type == "float")
 		{
-			case 'float': 
-				this.properties.value = 0;
-				this.addWidget("number","v",0,{ step:0.01, property: "value" });
-				break;
-			case 'vec2': 
-				this.properties.value = old_value && old_value.length == 2 ? [old_value[0],old_value[1]] : [0,0,0];
-				this.addWidget("number","x",0,options, function(v){ that.properties.value[0] = v; }); 
-				this.addWidget("number","y",0,options, function(v){ that.properties.value[1] = v; }); 
-				break;
-			case 'vec3': 
-				this.properties.value = old_value && old_value.length == 3 ? [old_value[0],old_value[1],old_value[2]] : [0,0,0];
-				this.addWidget("number","x",0,options, function(v){ that.properties.value[0] = v; }); 
-				this.addWidget("number","y",0,options, function(v){ that.properties.value[1] = v; }); 
-				this.addWidget("number","z",0,options, function(v){ that.properties.value[2] = v; }); 
-				break;
-			case 'vec4': 
-				this.properties.value = old_value && old_value.length == 4 ? [old_value[0],old_value[1],old_value[2],old_value[3]] : [0,0,0,0];
-				this.addWidget("number","x",0,options, function(v){ that.properties.value[0] = v; }); 
-				this.addWidget("number","y",0,options, function(v){ that.properties.value[1] = v; }); 
-				this.addWidget("number","z",0,options, function(v){ that.properties.value[2] = v; }); 
-				this.addWidget("number","w",0,options, function(v){ that.properties.value[3] = v; }); 
-				break;
-			default:
-				console.error("unknown type for constant");
+			this.properties.value = typeof value == "number" ? value : 0;
+			this.addWidget("number", "v", this.properties.value, null, { step: 0.01, property: "value" });
+			return;
+		}
+
+		var size = GLSL_types_const.indexOf(type) + 1;
+		if(size < 2)
+			return;
+		if(!value || value.length !== size)
+			this.properties.value = new Array(size).fill(0);
+
+		var that = this;
+		for(var i = 0; i < size; ++i)
+			addComponent(i);
+
+		function addComponent(index)
+		{
+			that.addWidget("number", "xyzw"[index], that.properties.value[index], function(v) {
+				that.properties.value[index] = v;
+				if(that.graph)
+					that.graph._version++;
+			}, { step: 0.01 });
 		}
 	}
 
@@ -24080,16 +24097,10 @@ gl_FragColor = color;\n\
 		if(!link_name)
 			return;
 
-		var code = link_name;
-		var type = this.getInputDataType(0);
-		if(type == "float")
-			code = "vec4(" + code + ");";
-		else if(type == "vec2")
-			code = "vec4(" + code + ",0.0,1.0);";
-		else if(type == "vec3")
-			code = "vec4(" + code + ",1.0);";
-
-		context.addCode("fs_code", "color = " + code + ";");
+		var type = this.getInputData(0) || this.getInputDataType(0);
+		var code = convertVarToGLSLType( link_name, type, "vec4" );
+		if(code)
+			context.addCode("fs_code", "color = " + code + ";");
 	}
 
 	registerShaderNode( "output/fragcolor", LGraphShaderFragColor );
@@ -26300,13 +26311,6 @@ function LGraphGeometryDisplace() {
                     GL.Shader.SCREEN_VERTEX_SHADER,
                     LGraphFXLens.pixel_shader
                 );
-                LGraphFXLens._texture = new GL.Texture(3, 1, {
-                    format: gl.RGB,
-                    wrap: gl.CLAMP_TO_EDGE,
-                    magFilter: gl.LINEAR,
-                    minFilter: gl.LINEAR,
-                    pixel_data: [255, 0, 0, 0, 255, 0, 0, 0, 255]
-                });
             }
         }
 
@@ -26324,36 +26328,28 @@ function LGraphGeometryDisplace() {
             }
 
             if (!tex) {
+                this.setOutputData(0, null);
                 return;
             }
 
             this._tex = LGraphTexture.getTargetTexture(
                 tex,
                 this._tex,
-                this.properties.precision
+                this.properties.precision === LGraphTexture.REUSE ? LGraphTexture.DEFAULT : this.properties.precision
             );
 
-            var aberration = this.properties.aberration;
-            if (this.isInputConnected(1)) {
-                aberration = this.getInputData(1);
-                this.properties.aberration = aberration;
-            }
+            var aberration = this.getInputData(1);
+            if (!Number.isFinite(aberration)) aberration = Number.isFinite(this.properties.aberration) ? this.properties.aberration : 1;
 
-            var distortion = this.properties.distortion;
-            if (this.isInputConnected(2)) {
-                distortion = this.getInputData(2);
-                this.properties.distortion = distortion;
-            }
+            var distortion = this.getInputData(2);
+            if (!Number.isFinite(distortion)) distortion = Number.isFinite(this.properties.distortion) ? this.properties.distortion : 1;
 
-            var blur = this.properties.blur;
-            if (this.isInputConnected(3)) {
-                blur = this.getInputData(3);
-                this.properties.blur = blur;
-            }
+            var blur = this.getInputData(3);
+            if (!Number.isFinite(blur)) blur = Number.isFinite(this.properties.blur) ? this.properties.blur : 1;
 
             gl.disable(gl.BLEND);
             gl.disable(gl.DEPTH_TEST);
-            var mesh = Mesh.getScreenQuad();
+            var mesh = GL.Mesh.getScreenQuad();
             var shader = LGraphFXLens._shader;
             //var camera = LS.Renderer._current_camera;
 
@@ -26544,32 +26540,28 @@ function LGraphGeometryDisplace() {
         LGraphFXBokeh.widgets_info = { shape: { widget: "texture" } };
 
         LGraphFXBokeh.prototype.onExecute = function() {
+            if (!this.isOutputConnected(0)) return;
             var tex = this.getInputData(0);
-            var blurred_tex = this.getInputData(1);
             var mask_tex = this.getInputData(2);
-            if (!tex || !mask_tex || !this.properties.shape) {
+            if (!tex || !mask_tex) {
+                this.setOutputData(0, tex || null);
+                return;
+            }
+            var shape_tex = this.getInputData(4) || (this.properties.shape && LGraphTexture.getTexture(this.properties.shape));
+            if (!shape_tex || shape_tex.texture_type !== gl.TEXTURE_2D) {
                 this.setOutputData(0, tex);
                 return;
             }
-
-            if (!blurred_tex) {
-                blurred_tex = tex;
-            }
-
-            var shape_tex = LGraphTexture.getTexture(this.properties.shape);
-            if (!shape_tex) {
-                return;
-            }
-
-            var threshold = this.properties.threshold;
-            if (this.isInputConnected(3)) {
-                threshold = this.getInputData(3);
-                this.properties.threshold = threshold;
-            }
+            var blurred_tex = this.getInputData(1) || tex;
+            var threshold = this.getInputData(3);
+            if (!Number.isFinite(threshold)) threshold = Number.isFinite(this.properties.threshold) ? this.properties.threshold : 1;
 
             var precision = gl.UNSIGNED_BYTE;
             if (this.properties.high_precision) {
-                precision = gl.half_float_ext ? gl.HALF_FLOAT_OES : gl.FLOAT;
+                if (gl.webgl_version > 1 && gl.getExtension("EXT_color_buffer_float")) precision = gl.HALF_FLOAT;
+                else if (gl.getExtension("EXT_color_buffer_half_float") && gl.getExtension("OES_texture_half_float")) {
+                    precision = GL.HALF_FLOAT_OES;
+                }
             }
             if (
                 !this._temp_texture ||
@@ -26577,6 +26569,7 @@ function LGraphGeometryDisplace() {
                 this._temp_texture.width != tex.width ||
                 this._temp_texture.height != tex.height
             ) {
+                if (this._temp_texture) this._temp_texture.delete();
                 this._temp_texture = new GL.Texture(tex.width, tex.height, {
                     type: precision,
                     format: gl.RGBA,
@@ -26584,13 +26577,10 @@ function LGraphGeometryDisplace() {
                 });
             }
 
-            //iterations
-            var size = this.properties.size;
-
             var first_shader = LGraphFXBokeh._first_shader;
             if (!first_shader) {
                 first_shader = LGraphFXBokeh._first_shader = new GL.Shader(
-                    Shader.SCREEN_VERTEX_SHADER,
+                    GL.Shader.SCREEN_VERTEX_SHADER,
                     LGraphFXBokeh._first_pixel_shader
                 );
             }
@@ -26613,52 +26603,52 @@ function LGraphGeometryDisplace() {
                 points_mesh = this.createPointsMesh(tex.width, tex.height, 2);
             }
 
-            var screen_mesh = Mesh.getScreenQuad();
+            var screen_mesh = GL.Mesh.getScreenQuad();
 
-            var point_size = this.properties.size;
-            var min_light = this.properties.min_light;
-            var alpha = this.properties.alpha;
+            var point_size = Math.max(1, Number.isFinite(this.properties.size) ? this.properties.size : 10);
+            var alpha = Number.isFinite(this.properties.alpha) ? this.properties.alpha : 1;
+            var blend = gl.isEnabled(gl.BLEND);
+            var depth = gl.isEnabled(gl.DEPTH_TEST);
+            var blendParams = [gl.BLEND_SRC_RGB, gl.BLEND_DST_RGB, gl.BLEND_SRC_ALPHA, gl.BLEND_DST_ALPHA].map(function(p) { return gl.getParameter(p); });
+            var blendEquations = [gl.getParameter(gl.BLEND_EQUATION_RGB), gl.getParameter(gl.BLEND_EQUATION_ALPHA)];
 
             gl.disable(gl.DEPTH_TEST);
             gl.disable(gl.BLEND);
-
-            this._temp_texture.drawTo(function() {
-                tex.bind(0);
-                blurred_tex.bind(1);
-                mask_tex.bind(2);
-                first_shader
-                    .uniforms({
-                        u_texture: 0,
-                        u_texture_blur: 1,
-                        u_mask: 2,
-                        u_texsize: [tex.width, tex.height]
-                    })
-                    .draw(screen_mesh);
-            });
-
-            this._temp_texture.drawTo(function() {
-                //clear because we use blending
-                //gl.clearColor(0.0,0.0,0.0,1.0);
-                //gl.clear( gl.COLOR_BUFFER_BIT );
-                gl.enable(gl.BLEND);
-                gl.blendFunc(gl.ONE, gl.ONE);
-
-                tex.bind(0);
-                shape_tex.bind(3);
-                second_shader
-                    .uniforms({
-                        u_texture: 0,
-                        u_mask: 2,
-                        u_shape: 3,
-                        u_alpha: alpha,
-                        u_threshold: threshold,
-                        u_pointSize: point_size,
-                        u_itexsize: [1.0 / tex.width, 1.0 / tex.height]
-                    })
-                    .draw(points_mesh, gl.POINTS);
-            });
+            try {
+                this._temp_texture.drawTo(function() {
+                    tex.bind(0);
+                    blurred_tex.bind(1);
+                    mask_tex.bind(2);
+                    first_shader.uniforms({u_texture: 0, u_texture_blur: 1, u_mask: 2}).draw(screen_mesh);
+                    if (alpha === 0) return;
+                    gl.enable(gl.BLEND);
+                    gl.blendEquation(gl.FUNC_ADD);
+                    gl.blendFunc(gl.ONE, gl.ONE);
+                    shape_tex.bind(3);
+                    second_shader.uniforms({
+                        u_texture: 0, u_mask: 2, u_shape: 3, u_alpha: alpha, u_threshold: threshold,
+                        u_pointSize: point_size, u_itexsize: [1 / tex.width, 1 / tex.height]
+                    }).draw(points_mesh, gl.POINTS);
+                });
+            } finally {
+                gl.blendEquationSeparate.apply(gl, blendEquations);
+                gl.blendFuncSeparate.apply(gl, blendParams);
+                if (!blend) gl.disable(gl.BLEND);
+                else gl.enable(gl.BLEND);
+                if (depth) gl.enable(gl.DEPTH_TEST);
+            }
 
             this.setOutputData(0, this._temp_texture);
+        };
+
+        LGraphFXBokeh.prototype.onGetInputs = function() {
+            return [["Shape", "Texture"]];
+        };
+
+        LGraphFXBokeh.prototype.onRemoved = function() {
+            if (this._temp_texture) this._temp_texture.delete();
+            if (this._points_mesh) this._points_mesh.delete();
+            this._temp_texture = this._points_mesh = null;
         };
 
         LGraphFXBokeh.prototype.createPointsMesh = function(
@@ -26685,6 +26675,7 @@ function LGraphGeometryDisplace() {
                 ny += dy;
             }
 
+            if (this._points_mesh) this._points_mesh.delete();
             this._points_mesh = GL.Mesh.load({ vertices2D: vertices });
             this._points_mesh._width = width;
             this._points_mesh._height = height;
@@ -26744,7 +26735,7 @@ function LGraphGeometryDisplace() {
 				luminance -= u_threshold;\n\
 				if(luminance < 0.0)\n\
 				{\n\
-					gl_Position.x = -100.0;\n\
+					gl_Position = vec4(-2.0, -2.0, 0.0, 1.0);\n\
 					return;\n\
 				}\n\
 				gl_PointSize = u_pointSize;\n\
@@ -26800,70 +26791,35 @@ function LGraphGeometryDisplace() {
             } //saves work
 
             var tex = this.getInputData(0);
-            if (this.properties.precision === LGraphTexture.PASS_THROUGH) {
-                this.setOutputData(0, tex);
-                return;
-            }
-
-            if (!tex) {
-                return;
-            }
-
-            this._tex = LGraphTexture.getTargetTexture(
-                tex,
-                this._tex,
-                this.properties.precision
-            );
-
-            //iterations
-            var value1 = this.properties.value1;
-            if (this.isInputConnected(1)) {
-                value1 = this.getInputData(1);
-                this.properties.value1 = value1;
-            }
-
-            var value2 = this.properties.value2;
-            if (this.isInputConnected(2)) {
-                value2 = this.getInputData(2);
-                this.properties.value2 = value2;
-            }
-
             var fx = this.properties.fx;
+            var fragment = LGraphFXGeneric["pixel_shader_" + fx];
+            var precision = this.properties.precision;
+            if (!tex || precision === LGraphTexture.PASS_THROUGH || typeof fragment !== "string") {
+                this.setOutputData(0, tex || null);
+                return;
+            }
+
+            this._tex = LGraphTexture.getTargetTexture(tex, this._tex,
+                precision === LGraphTexture.REUSE ? LGraphTexture.DEFAULT : precision);
+            var value1 = this.getInputData(1);
+            var value2 = this.getInputData(2);
+            if (!Number.isFinite(value1)) value1 = Number.isFinite(this.properties.value1) ? this.properties.value1 : 1;
+            if (!Number.isFinite(value2)) value2 = Number.isFinite(this.properties.value2) ? this.properties.value2 : 1;
+            if (fx !== "halftone" && fx !== "noise" && value1 === 0) value1 = 1;
+            if (fx === "pixelate" && value2 === 0) value2 = 1;
+
             var shader = LGraphFXGeneric.shaders[fx];
             if (!shader) {
-                var pixel_shader_code = LGraphFXGeneric["pixel_shader_" + fx];
-                if (!pixel_shader_code) {
-                    return;
-                }
-
-                shader = LGraphFXGeneric.shaders[fx] = new GL.Shader(
-                    Shader.SCREEN_VERTEX_SHADER,
-                    pixel_shader_code
-                );
+                shader = LGraphFXGeneric.shaders[fx] = new GL.Shader(GL.Shader.SCREEN_VERTEX_SHADER, fragment);
             }
-
             gl.disable(gl.BLEND);
             gl.disable(gl.DEPTH_TEST);
-            var mesh = Mesh.getScreenQuad();
-            var camera = global.LS ? LS.Renderer._current_camera : null;
-            var camera_planes;
-            if (camera) {
-                camera_planes = [
-                    LS.Renderer._current_camera.near,
-                    LS.Renderer._current_camera.far
-                ];
-            } else {
-                camera_planes = [1, 100];
-            }
-
-            var noise = null;
-            if (fx == "noise") {
-                noise = LGraphTexture.getNoiseTexture();
-            }
+            var mesh = GL.Mesh.getScreenQuad();
+            var noise = fx === "noise" ? LGraphTexture.getNoiseTexture() : null;
 
             this._tex.drawTo(function() {
                 tex.bind(0);
-                if (fx == "noise") {
+                if (noise) {
                     noise.bind(1);
                 }
 
@@ -26872,10 +26828,9 @@ function LGraphGeometryDisplace() {
                         u_texture: 0,
                         u_noise: 1,
                         u_size: [tex.width, tex.height],
-                        u_rand: [Math.random(), Math.random()],
+                        u_rand: noise ? [Math.random(), Math.random()] : [0, 0],
                         u_value1: value1,
-                        u_value2: value2,
-                        u_camera_planes: camera_planes
+                        u_value2: value2
                     })
                     .draw(mesh);
             });
@@ -27004,25 +26959,23 @@ function LGraphGeometryDisplace() {
             }
 
             if (!tex) {
+                this.setOutputData(0, null);
                 return;
             }
 
             this._tex = LGraphTexture.getTargetTexture(
                 tex,
                 this._tex,
-                this.properties.precision
+                this.properties.precision === LGraphTexture.REUSE ? LGraphTexture.DEFAULT : this.properties.precision
             );
 
-            var intensity = this.properties.intensity;
-            if (this.isInputConnected(1)) {
-                intensity = this.getInputData(1);
-                this.properties.intensity = intensity;
-            }
+            var intensity = this.getInputData(1);
+            if (!Number.isFinite(intensity)) intensity = Number.isFinite(this.properties.intensity) ? this.properties.intensity : 1;
 
             gl.disable(gl.BLEND);
             gl.disable(gl.DEPTH_TEST);
 
-            var mesh = Mesh.getScreenQuad();
+            var mesh = GL.Mesh.getScreenQuad();
             var shader = LGraphFXVigneting._shader;
             var invert = this.properties.invert;
 

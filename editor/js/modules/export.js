@@ -7,6 +7,7 @@ var ExportModule = {
 		"js/extra/gl-matrix-min.js",
 		"js/extra/litegl.js",
 		"js/extra/litegraph.js",
+		"js/extra/shader-material-nodes.js",
 		"js/extra/Canvas2DtoWebGL.js",
 		"js/extra/litescene.js"
 	],
@@ -622,7 +623,8 @@ var ExportModule = {
 	{
 		//it could be nice to add a dialog to config the player options here
 		var player_options = { 
-			resources: "./",
+			resources: ".",
+			allow_base_files: true,
 			scene_url: "scene.json"
 		};
 		zip.file( "config.json", JSON.stringify( player_options ) );
@@ -662,7 +664,10 @@ var ExportModule = {
 				zip.file( filename, file );
 
 			if(!files.length)
+			{
 				on_complete();
+				return;
+			}
 
 			//seek another file
 			filename = files.pop();

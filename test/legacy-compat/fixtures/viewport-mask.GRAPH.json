@@ -1,0 +1,191 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 6,
+  "last_link_id": 4,
+  "groups": [],
+  "config": {},
+  "version": 0.4,
+  "properties": [
+    {
+      "name": "opening",
+      "type": "float",
+      "value": 0.5
+    }
+  ],
+  "extra": {
+    "label": "Viewport Mask"
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/screen_coordinates",
+      "pos": [
+        40,
+        50
+      ],
+      "outputs": [
+        {
+          "name": "normalized",
+          "type": "vec2",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "pixels",
+          "type": "vec2",
+          "links": null
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "input/uniform",
+      "pos": [
+        40,
+        150
+      ],
+      "properties": {
+        "name": "opening",
+        "type": "float"
+      },
+      "outputs": [
+        {
+          "name": "opening",
+          "type": "float",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "utils/snippet",
+      "title": "Open from left to right",
+      "pos": [
+        275,
+        50
+      ],
+      "properties": {
+        "type": "float",
+        "code": "C = 1.0 - step(B, A.x)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "mask",
+          "type": "float",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "output/discard",
+      "pos": [
+        580,
+        50
+      ],
+      "properties": {
+        "min_value": 0.5
+      },
+      "inputs": [
+        {
+          "name": "v",
+          "type": "float,vec2,vec3,vec4",
+          "link": 3
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "const/const",
+      "pos": [
+        275,
+        220
+      ],
+      "properties": {
+        "type": "vec4",
+        "value": [
+          0.23,
+          0.61,
+          0.55,
+          1
+        ]
+      },
+      "outputs": [
+        {
+          "name": "color",
+          "type": "vec4",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "output/fragcolor",
+      "pos": [
+        580,
+        220
+      ],
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 4
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "vec2"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "float"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "float"
+    ],
+    [
+      4,
+      5,
+      0,
+      6,
+      0,
+      "vec4"
+    ]
+  ]
+}

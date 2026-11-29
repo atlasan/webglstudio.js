@@ -1,0 +1,174 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        50,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    vec3 ink = vec3(0.12, 0.68, 0.36);\n    vec3 paper = vec3(0.08, 0.12, 0.21);\n    float band = step(0.25, abs(v_coord.y - 0.4 + 0.4 * v_coord.x));\n    float trim = step(0.43, abs(v_coord.y - 0.5));\n    gl_FragColor = vec4(mix(mix(paper, ink, band), vec3(0.95, 0.8, 0.36), trim), 1.0);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/save",
+      "pos": [
+        270,
+        100
+      ],
+      "mode": 0,
+      "properties": {
+        "name": ":studio-banner",
+        "generate_mipmaps": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "links": null
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "links": null
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "texture/texture",
+      "pos": [
+        270,
+        290
+      ],
+      "mode": 0,
+      "properties": {
+        "name": ":studio-banner",
+        "filter": true
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "links": null
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/copy",
+      "pos": [
+        510,
+        290
+      ],
+      "mode": 0,
+      "properties": {
+        "size": 0,
+        "precision": 3,
+        "generate_mipmaps": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        750,
+        290
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 3
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      5,
+      0,
+      "texture"
+    ],
+    [
+      4,
+      6,
+      0,
+      2,
+      0,
+      "texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Studio Banner"
+  },
+  "version": 0.4
+}

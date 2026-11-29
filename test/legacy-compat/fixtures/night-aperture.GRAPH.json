@@ -1,0 +1,257 @@
+{
+  "last_node_id": 8,
+  "last_link_id": 7,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        50,
+        85
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    vec2 uv = v_coord;\n    vec2 a = (uv - vec2(0.61, 0.52)) * vec2(1.0, 0.7);\n    vec2 b = (uv - vec2(0.84, 0.57)) * vec2(1.0, 0.7);\n    float amber = (1.0 - smoothstep(0.03, 0.13, length(a)));\n    float blue = (1.0 - smoothstep(0.025, 0.12, length(b)));\n    gl_FragColor = vec4(vec3(0.12, 0.15, 0.22) + amber * vec3(0.70, 0.45, 0.16) +\n        blue * vec3(0.12, 0.44, 0.66), 0.6);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            1,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/blur",
+      "pos": [
+        335,
+        90
+      ],
+      "mode": 0,
+      "properties": {
+        "intensity": 1,
+        "iterations": 3,
+        "preserve_aspect": false,
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "links": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "texture/shader",
+      "pos": [
+        50,
+        275
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    float mask = smoothstep(0.37, 0.53, v_coord.x);\n    gl_FragColor = vec4(vec3(mask), 1.0);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "texture/texture",
+      "pos": [
+        340,
+        430
+      ],
+      "mode": 0,
+      "properties": {
+        "name": "hex-aperture",
+        "filter": true
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "links": null
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "basic/const",
+      "pos": [
+        340,
+        270
+      ],
+      "mode": 0,
+      "properties": {
+        "value": 1.05
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number",
+          "links": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "fx/bokeh",
+      "pos": [
+        610,
+        120
+      ],
+      "mode": 0,
+      "properties": {
+        "shape": "hex-aperture",
+        "size": 5,
+        "alpha": 0.14,
+        "threshold": 0.95,
+        "high_precision": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 1
+        },
+        {
+          "name": "Blurred",
+          "type": "texture",
+          "link": 5
+        },
+        {
+          "name": "Mask",
+          "type": "texture",
+          "link": 6
+        },
+        {
+          "name": "Threshold",
+          "type": "number",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        925,
+        110
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 3
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "texture"
+    ],
+    [
+      4,
+      1,
+      0,
+      5,
+      0,
+      "texture"
+    ],
+    [
+      5,
+      5,
+      0,
+      2,
+      1,
+      "texture"
+    ],
+    [
+      6,
+      6,
+      0,
+      2,
+      2,
+      "texture"
+    ],
+    [
+      7,
+      7,
+      0,
+      2,
+      3,
+      "number"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Night Aperture"
+  },
+  "version": 0.4
+}

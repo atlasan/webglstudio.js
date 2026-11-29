@@ -1,0 +1,112 @@
+{
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "basic/const",
+      "pos": [
+        85,
+        100
+      ],
+      "mode": 0,
+      "properties": {
+        "value": 2
+      },
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/perlin",
+      "pos": [
+        305,
+        100
+      ],
+      "mode": 0,
+      "properties": {
+        "width": 64,
+        "height": 32,
+        "seed": 0,
+        "persistence": 0.55,
+        "octaves": 4,
+        "scale": 1.15,
+        "offset": [
+          1,
+          23
+        ],
+        "amplitude": 1.25,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "seed",
+          "type": "number",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        530,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "number"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

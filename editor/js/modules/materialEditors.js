@@ -636,10 +636,14 @@ LS.MaterialClasses.GraphMaterial["@inspector"] = function( material, inspector )
 
 	function inner_modify(v)
 	{
-		if( this.options.prop.value.length && this.options.prop.value.set )
-			this.options.prop.value.set( v );
+		var prop = this.options.prop;
+		if(prop.type === "texture")
+			material.setTexture(v, prop.name);
+		else if(prop.value && prop.value.set)
+			prop.value.set(v);
 		else
-			this.options.prop.value = v;
+			material.setProperty(prop.name, v);
+		LS.GlobalScene.requestFrame();
 	}
 }
 

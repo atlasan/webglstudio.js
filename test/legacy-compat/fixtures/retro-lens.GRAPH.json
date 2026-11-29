@@ -1,0 +1,232 @@
+{
+  "last_node_id": 8,
+  "last_link_id": 6,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        40,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    vec2 uv = v_coord;\n    float grid = mod(floor(uv.x * 32.0) + floor(uv.y * 16.0), 2.0);\n    vec3 plate = mix(vec3(0.14, 0.25, 0.42), vec3(0.65, 0.5, 0.24), grid);\n    gl_FragColor = vec4(plate * vec3(0.55 + 0.45 * uv.x, 0.8, 1.0 - 0.45 * uv.y), 0.75);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "texture/copy",
+      "pos": [
+        270,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "size": 0,
+        "precision": 3,
+        "generate_mipmaps": true
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "texture",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "basic/const",
+      "pos": [
+        270,
+        300
+      ],
+      "mode": 0,
+      "properties": {
+        "value": 0
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number",
+          "links": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "fx/lens",
+      "pos": [
+        505,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "aberration": 1,
+        "distortion": 0,
+        "blur": 0,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 4
+        },
+        {
+          "name": "Aberration",
+          "type": "number",
+          "link": 6
+        },
+        {
+          "name": "Distortion",
+          "type": "number",
+          "link": null
+        },
+        {
+          "name": "Blur",
+          "type": "number",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "links": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "fx/vigneting",
+      "pos": [
+        745,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "intensity": 0.6,
+        "invert": false,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "Tex.",
+          "type": "texture",
+          "link": 5
+        },
+        {
+          "name": "intensity",
+          "type": "number",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        960,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 3
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      7,
+      0,
+      "texture"
+    ],
+    [
+      4,
+      7,
+      0,
+      5,
+      0,
+      "texture"
+    ],
+    [
+      6,
+      8,
+      0,
+      5,
+      1,
+      "number"
+    ],
+    [
+      5,
+      5,
+      0,
+      2,
+      0,
+      "texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Retro Lens"
+  },
+  "version": 0.4
+}

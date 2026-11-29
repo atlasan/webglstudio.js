@@ -1,0 +1,153 @@
+{
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "title": "Hangar ambient color",
+      "pos": [
+        60,
+        80
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    gl_FragColor = vec4(0.09, 0.16, 0.23, 0.75);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/shader",
+      "title": "Hangar depth",
+      "pos": [
+        60,
+        270
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    gl_FragColor = vec4(vec3(0.91), 1.0);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "texture/volumetric_light",
+      "pos": [
+        350,
+        110
+      ],
+      "mode": 0,
+      "properties": {
+        "enabled": true,
+        "intensity": 14,
+        "attenuation": 2,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "color",
+          "type": "texture",
+          "link": 1
+        },
+        {
+          "name": "depth",
+          "type": "texture",
+          "link": 2
+        },
+        {
+          "name": "camera",
+          "type": "Camera",
+          "link": null
+        },
+        {
+          "name": "light",
+          "type": "Light,Component",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        625,
+        110
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "link": 3
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "texture"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "texture"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Hangar Light"
+  },
+  "version": 0.4
+}

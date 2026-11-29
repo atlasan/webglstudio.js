@@ -1,0 +1,780 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 19,
+  "last_link_id": 23,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "const/const",
+      "title": "Band start",
+      "pos": [
+        40,
+        50
+      ],
+      "properties": {
+        "type": "float",
+        "value": 0.3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            1,
+            3,
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "const/const",
+      "title": "Band end",
+      "pos": [
+        40,
+        145
+      ],
+      "properties": {
+        "type": "float",
+        "value": 0.75
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            4,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "const/const",
+      "title": "Surface samples",
+      "pos": [
+        40,
+        245
+      ],
+      "properties": {
+        "type": "vec3",
+        "value": [
+          0.2,
+          0.55,
+          0.8
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec3",
+          "links": [
+            2,
+            5,
+            21
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "math/func",
+      "title": "step",
+      "pos": [
+        270,
+        50
+      ],
+      "properties": {
+        "func": "step"
+      },
+      "inputs": [
+        {
+          "name": "edge",
+          "type": "float,vec2,vec3,vec4",
+          "link": 1
+        },
+        {
+          "name": "x",
+          "type": "float,vec2,vec3,vec4",
+          "link": 2
+        },
+        {
+          "name": "unused old slot",
+          "type": "float,vec2,vec3,vec4",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec3",
+          "links": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "math/func",
+      "title": "smoothstep",
+      "pos": [
+        270,
+        155
+      ],
+      "properties": {
+        "func": "smoothstep"
+      },
+      "inputs": [
+        {
+          "name": "edge 0",
+          "type": "float,vec2,vec3,vec4",
+          "link": 3
+        },
+        {
+          "name": "edge 1",
+          "type": "float,vec2,vec3,vec4",
+          "link": 4
+        },
+        {
+          "name": "x",
+          "type": "float,vec2,vec3,vec4",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec3",
+          "links": [
+            9
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "const/const",
+      "title": "Half-step marker",
+      "pos": [
+        40,
+        400
+      ],
+      "properties": {
+        "type": "float",
+        "value": 0.5
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "math/func",
+      "title": "round",
+      "pos": [
+        270,
+        410
+      ],
+      "properties": {
+        "func": "round"
+      },
+      "inputs": [
+        {
+          "name": "value",
+          "type": "float,vec2,vec3,vec4",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "utils/snippet",
+      "title": "Hard band",
+      "pos": [
+        745,
+        80
+      ],
+      "properties": {
+        "type": "float",
+        "code": "C = 0.5 * A + 0.125 * B"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 23
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "utils/snippet",
+      "title": "Hard and soft bands",
+      "pos": [
+        960,
+        190
+      ],
+      "properties": {
+        "type": "vec2",
+        "code": "C = vec2(B, A.y)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 9
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec2",
+          "links": [
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "const/const",
+      "title": "Incident ray",
+      "pos": [
+        40,
+        550
+      ],
+      "properties": {
+        "type": "vec3",
+        "value": [
+          0.6,
+          0,
+          -0.8
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec3",
+          "links": [
+            11
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "const/const",
+      "title": "Surface normal",
+      "pos": [
+        40,
+        646
+      ],
+      "properties": {
+        "type": "vec3",
+        "value": [
+          0,
+          0,
+          1
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec3",
+          "links": [
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "const/const",
+      "title": "Refraction ratio",
+      "pos": [
+        40,
+        745
+      ],
+      "properties": {
+        "type": "float",
+        "value": 0.5
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "math/func",
+      "title": "refract",
+      "pos": [
+        270,
+        550
+      ],
+      "properties": {
+        "func": "refract"
+      },
+      "inputs": [
+        {
+          "name": "incident",
+          "type": "float,vec2,vec3,vec4",
+          "link": 11
+        },
+        {
+          "name": "normal",
+          "type": "float,vec2,vec3,vec4",
+          "link": 12
+        },
+        {
+          "name": "eta",
+          "type": "float,vec2,vec3,vec4",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec3",
+          "links": [
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "math/func",
+      "title": "atan2",
+      "pos": [
+        270,
+        680
+      ],
+      "properties": {
+        "func": "atan2"
+      },
+      "inputs": [
+        {
+          "name": "y",
+          "type": "float,vec2,vec3,vec4",
+          "link": null
+        },
+        {
+          "name": "x",
+          "type": "float,vec2,vec3,vec4",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "utils/snippet",
+      "title": "Refracted accent",
+      "pos": [
+        515,
+        550
+      ],
+      "properties": {
+        "type": "float",
+        "code": "C = A.x + B * 0.1"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 14
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            17
+          ]
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "utils/snippet",
+      "title": "Band Finish color",
+      "pos": [
+        1180,
+        250
+      ],
+      "properties": {
+        "type": "vec4",
+        "code": "C = vec4(A, B, 1.0)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 16
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": 17
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec4",
+          "links": [
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "output/fragcolor",
+      "title": "Fragment Color",
+      "pos": [
+        1405,
+        250
+      ],
+      "properties": {},
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 18
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": 18,
+      "type": "math/func",
+      "title": "Legacy step",
+      "pos": [
+        270,
+        282
+      ],
+      "properties": {
+        "func": "step"
+      },
+      "inputs": [
+        {
+          "name": "edge",
+          "type": "float,vec2,vec3,vec4",
+          "link": 19
+        },
+        {
+          "name": "edge2",
+          "type": "float,vec2,vec3,vec4",
+          "link": 20
+        },
+        {
+          "name": "x",
+          "type": "float,vec2,vec3,vec4",
+          "link": 21
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec3",
+          "links": [
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "utils/snippet",
+      "title": "Match both step layouts",
+      "pos": [
+        515,
+        65
+      ],
+      "properties": {
+        "type": "float",
+        "code": "C = 0.5 * (A.y + B.y)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "",
+          "link": 7
+        },
+        {
+          "name": "B",
+          "type": "",
+          "link": 22
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            23
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      4,
+      0,
+      "float"
+    ],
+    [
+      2,
+      3,
+      0,
+      4,
+      1,
+      "vec3"
+    ],
+    [
+      3,
+      1,
+      0,
+      5,
+      0,
+      "float"
+    ],
+    [
+      4,
+      2,
+      0,
+      5,
+      1,
+      "float"
+    ],
+    [
+      5,
+      3,
+      0,
+      5,
+      2,
+      "vec3"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      0,
+      "float"
+    ],
+    [
+      7,
+      4,
+      0,
+      19,
+      0,
+      "vec3"
+    ],
+    [
+      8,
+      7,
+      0,
+      8,
+      1,
+      "float"
+    ],
+    [
+      9,
+      5,
+      0,
+      9,
+      0,
+      "vec3"
+    ],
+    [
+      10,
+      8,
+      0,
+      9,
+      1,
+      "float"
+    ],
+    [
+      11,
+      10,
+      0,
+      13,
+      0,
+      "vec3"
+    ],
+    [
+      12,
+      11,
+      0,
+      13,
+      1,
+      "vec3"
+    ],
+    [
+      13,
+      12,
+      0,
+      13,
+      2,
+      "float"
+    ],
+    [
+      14,
+      13,
+      0,
+      15,
+      0,
+      "vec3"
+    ],
+    [
+      15,
+      14,
+      0,
+      15,
+      1,
+      "float"
+    ],
+    [
+      16,
+      9,
+      0,
+      16,
+      0,
+      "vec2"
+    ],
+    [
+      17,
+      15,
+      0,
+      16,
+      1,
+      "float"
+    ],
+    [
+      18,
+      16,
+      0,
+      17,
+      0,
+      "vec4"
+    ],
+    [
+      19,
+      1,
+      0,
+      18,
+      0,
+      "float"
+    ],
+    [
+      20,
+      2,
+      0,
+      18,
+      1,
+      "float"
+    ],
+    [
+      21,
+      3,
+      0,
+      18,
+      2,
+      "vec3"
+    ],
+    [
+      22,
+      18,
+      0,
+      19,
+      1,
+      "vec3"
+    ],
+    [
+      23,
+      19,
+      0,
+      8,
+      0,
+      "float"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "properties": [],
+  "extra": {
+    "label": "Band Finish"
+  },
+  "version": 0.4
+}

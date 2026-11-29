@@ -9126,7 +9126,7 @@ ShaderMaterial.prototype.applyToTexture = function( input_texture, output_textur
 	if(!output_texture)
 		input_texture.toViewport( shader, this._uniforms );
 	else
-		output_texture.drawTo( function(){
+		output_texture.drawTo( () => {
 			input_texture.toViewport( shader, this._uniforms );
 		});
 }
@@ -11004,7 +11004,7 @@ function GraphMaterial(o)
 	this._properties_by_name = {};
 
 	this._passes = {};
-	this._light_mode = Material.ONE_LIGHT;
+	this._light_mode = Material.NO_LIGHTS;
 	this._primitive = -1;
 	this._allows_instancing = false;
 
@@ -11025,7 +11025,22 @@ GraphMaterial.prototype.renderInstance = ShaderMaterial.prototype.renderInstance
 GraphMaterial.prototype.renderShadowInstance = ShaderMaterial.prototype.renderShadowInstance;
 GraphMaterial.prototype.renderPickingInstance = ShaderMaterial.prototype.renderPickingInstance;
 
-GraphMaterial.valid_properties = ["float","vec2","vec3","vec4","color","texture"];
+GraphMaterial.prototype.onRenderInstance = function(instance, pass)
+{
+	if(pass != COLOR_PASS || !this._graphcode || !this._graphcode._materialPlanarReflection)
+		return;
+	var renderer = LS.Renderer;
+	var reflector = instance.node && instance.node.getComponent(LS.Components.RealtimeReflector);
+	var target = renderer._current_target;
+	var texture = reflector && reflector.enabled && reflector._textures[renderer._current_camera.uid];
+	var available = texture && texture._graph_planar_front && !texture._locked && !(target && target._is_planar) && renderer.allow_textures;
+	var slot = renderer.ENVIRONMENT_TEXTURE_SLOT;
+	(available ? texture : renderer._black_texture).bind(slot);
+	this._uniforms.lg_graph_reflection_texture = slot;
+	this._uniforms.lg_graph_reflection_available = available ? 1 : 0;
+}
+
+GraphMaterial.valid_properties = ["float","vec2","vec3","vec4","color","texture","cubemap"];
 
 GraphMaterial.description = "This material allows to design the shader using the build-in visual graph designer, this helps prototyping materials very fast.";
 
@@ -11100,14 +11115,12 @@ GraphMaterial.prototype.getResources = function (res)
 	for(var i = 0; i < this._properties.length; ++i)
 	{
 		var p = this._properties[i];
-		if(p.type == "texture" && p.value )
+		if((p.type == "texture" || p.type == "cubemap") && p.value )
 			res[ p.value ] = GL.Texture;
 	}
 
-	if(!this._graphcode)
-		return res;
-
-	res[ this.filename ] = true;
+	if(this.filename)
+		res[ this.filename ] = true;
 	if(this._graphcode)
 		this._graphcode.graph.sendEventToAllNodes("getResources",res);
 	
@@ -11127,7 +11140,14 @@ GraphMaterial.prototype.serialize = function() {
 
 
 GraphMaterial.prototype.configure = function(o) { 
-	LS.cloneObject(o, this);
+	var data = Object.assign({}, o);
+	delete data.filename;
+	LS.cloneObject( data, this );
+	if(o.filename !== undefined)
+	{
+		this._filename = LS.RM.cleanFullpath( o.filename || "" );
+		this._loading = false;
+	}
 	if(o.properties)
 	{
 		this._properties = LS.cloneObject( o.properties );
@@ -11158,7 +11178,16 @@ GraphMaterial.prototype.processGraph = function( skip_events, on_complete )
 			if( url != that.filename )
 				return;
 			if( res && res.type == GraphCode.SHADER_GRAPH )
+			{
 				that._graphcode = res;
+				that.updatePropertiesFromGraph();
+				for(var i = 0; i < that._properties.length; ++i)
+				{
+					var prop = that._properties[i];
+					if((prop.type === "texture" || prop.type === "cubemap") && typeof prop.value === "string" && prop.value && prop.value[0] !== ":")
+						LS.RM.load(prop.value);
+				}
+			}
 			else
 				console.error("Shader Graph not found or not a Shader Graph");
 			if(on_complete)
@@ -11166,6 +11195,8 @@ GraphMaterial.prototype.processGraph = function( skip_events, on_complete )
 		});
 		return;
 	}
+	if(this._graphcode)
+		this.updatePropertiesFromGraph();
 }
 
 GraphMaterial.prototype.updatePropertiesFromGraph = function()
@@ -11186,10 +11217,11 @@ GraphMaterial.prototype.updatePropertiesFromGraph = function()
 	{
 		var prop = graphcode.properties[i];
 
+		var type = prop.type === "samplerCube" ? "cubemap" : prop.type;
 		var old_p = this._properties_by_name[ prop.name ];
-		var value = old_p && old_p.type == prop.type ? old_p.value : LS.cloneObject( prop.value );
+		var value = old_p && (old_p.type == type || (type === "cubemap" && old_p.type === "samplerCube")) ? old_p.value : LS.cloneObject( prop.value );
 
-		var p = { name: prop.name, type: prop.type, widget: prop.widget || null, value: value };
+		var p = { name: prop.name, type: type, widget: prop.widget || null, value: value };
 		new_properties.push( p );
 		new_properties_by_name[ prop.name ] = p;
 	}
@@ -11200,12 +11232,36 @@ GraphMaterial.prototype.updatePropertiesFromGraph = function()
 
 GraphMaterial.prototype.fillUniforms = function()
 {
+	// The shader declares its runtime uniforms when it compiles, before the first shadow or color draw.
+	var runtime = this._graphcode && this.getShaderCode() && this._graphcode._materialRuntimeUniforms;
+	if (runtime && (!LS.Renderer._is_rendering_frame || this._graph_uniform_frame !== LS.Renderer._frame || this._graph_uniform_names !== runtime))
+	{
+		this._graph_uniform_frame = LS.Renderer._frame;
+		this._graph_uniform_names = runtime;
+		for (var name of runtime)
+		{
+			if (name === "lg_graph_scene_time")
+			{
+				var scene = LS.Renderer._current_scene;
+				var scene_time = scene && scene._uniforms.u_time;
+				this._uniforms[name] = Number.isFinite(scene_time) ? scene_time : getTime() * 0.001;
+			}
+			else this._uniforms[name] = name === "lg_graph_time" ? performance.now() * 0.001 : Math.random();
+		}
+	}
 	var samp_index = 0;
 	for(var i in this._properties )
 	{
 		var p = this._properties[i];
 
-		if(p.type == "texture")
+		if(p.type == "cubemap")
+		{
+			var index = samp_index++;
+			var cube = LS.RM.textures[p.value];
+			this._samplers[index] = {texture: cube && cube.texture_type === gl.TEXTURE_CUBE_MAP ? cube : null, missing: "cubemap"};
+			this._uniforms["u_" + p.name] = index;
+		}
+		else if(p.type == "texture")
 		{
 			var index = samp_index++;
 			this._samplers[ index ] = p.value || ":white";
@@ -11352,7 +11408,48 @@ GraphMaterial.prototype.setTexture = function(texture, channel, uvs) {
 LS.registerMaterialClass( GraphMaterial );
 LS.GraphMaterial = GraphMaterial;
 
-GraphMaterial.default_graph = {"last_node_id":2,"last_link_id":1,"nodes":[{"id":2,"type":"shader/phong","pos":[328,242],"size":[140,186],"flags":{},"order":0,"mode":0,"inputs":[{"name":"albedo","type":"vec3","link":null},{"name":"ambient","type":"vec3","link":null},{"name":"emission","type":"vec3","link":null},{"name":"normal","type":"vec3","link":null},{"name":"specular","type":"float","link":null},{"name":"gloss","type":"float","link":null},{"name":"reflectivity","type":"float","link":null},{"name":"alpha","type":"float","link":null},{"name":"extra","type":"vec4","link":null}],"outputs":[{"name":"out","type":"vec4","links":[1]}],"properties":{}},{"id":1,"type":"shader/fs_output","pos":[651,241],"size":[140,66],"flags":{},"order":1,"mode":0,"inputs":[{"name":"","type":"T,float,vec2,vec3,vec4","link":1}],"properties":{}}],"links":[[1,2,0,1,0,"T,float,vec2,vec3,vec4"]],"groups":[],"config":{},"version":0.4}
+GraphMaterial.default_graph = {
+	last_node_id: 2,
+	last_link_id: 1,
+	nodes: [
+		{ id: 1, type: "const/const", pos: [320, 220],
+			properties: { type: "vec4", value: [0.8, 0.8, 0.8, 1] },
+			outputs: [{ name: "", type: "vec4", links: [1] }] },
+		{ id: 2, type: "output/fragcolor", pos: [620, 220],
+			inputs: [{ name: "color", type: "float,vec2,vec3,vec4", link: 1 }] }
+	],
+	links: [[1, 1, 0, 2, 0, "vec4"]],
+	groups: [],
+	config: {},
+	version: 0.4
+};
+
+GraphMaterial.createGraphCode = function()
+{
+	return new LS.GraphCode( Object.assign({ type: LS.GraphCode.SHADER_GRAPH }, GraphMaterial.default_graph) );
+}
+
+var graphMaterialObjectTransforms = `#ifdef BLOCK_INSTANCING
+	varying mediump mat4 v_model;
+	mat4 u_model;
+	#define u_normal_model lgInstanceNormalMatrix(v_model)
+	mat4 lgInstanceNormalMatrix(mat4 model) {
+		vec3 a = model[0].xyz, b = model[1].xyz, c = model[2].xyz;
+		vec3 x = cross(b, c), y = cross(c, a), z = cross(a, b);
+		float det = dot(a, x);
+		if (det == 0.0) return mat4(0.0);
+		x /= det; y /= det; z /= det;
+		vec3 t = model[3].xyz;
+		return mat4(vec4(x, -dot(t, x)), vec4(y, -dot(t, y)),
+			vec4(z, -dot(t, z)), vec4(0.0, 0.0, 0.0, 1.0));
+	}
+#else
+	uniform mediump mat4 u_model;
+	uniform mediump mat4 u_normal_model;
+#endif
+#define lg_object_model u_model
+#define lg_object_normal_model u_normal_model
+`;
 
 GraphMaterial.code_template = "\n\
 \n\
@@ -11367,10 +11464,14 @@ attribute vec2 a_coord;\n\
 #ifdef BLOCK_COORD1\n\
 	attribute vec2 a_coord1;\n\
 	varying vec2 v_uvs1;\n\
+#else\n\
+	const vec2 v_uvs1 = vec2(0.0);\n\
 #endif\n\
 #ifdef BLOCK_VERTEX_COLOR\n\
 	attribute vec4 a_color;\n\
 	varying vec4 v_vertex_color;\n\
+#else\n\
+	const vec4 v_vertex_color = vec4(1.0);\n\
 #endif\n\
 #pragma shaderblock \"instancing\"\n\
 \n\
@@ -11396,6 +11497,7 @@ uniform mat4 u_viewprojection;\n\
 //globals\n\
 uniform float u_time;\n\
 uniform vec4 u_viewport;\n\
+#define lg_graph_viewport u_viewport\n\
 uniform float u_point_size;\n\
 \n\
 #pragma shaderblock \"morphing\"\n\
@@ -11403,7 +11505,10 @@ uniform float u_point_size;\n\
 \n\
 //camera\n\
 uniform vec3 u_camera_eye;\n\
+#define v_coord v_uvs\n\
+{{uniforms}}\n\
 {{vs_out}}\n\
+{{vs_functions}}\n\
 void main() {\n\
 	\n\
 	vec4 vertex4 = vec4(a_vertex,1.0);\n\
@@ -11420,11 +11525,17 @@ void main() {\n\
   \n\
   //deforms\n\
   {{vs_local}}\n\
+	vec3 lg_vertex_offset = vec3(0.0);\n\
+{{vs_code}}\n\
+	vertex4.xyz += lg_vertex_offset;\n\
   applyMorphing( vertex4, v_normal );\n\
   applySkinning( vertex4, v_normal );\n\
 	\n\
 	//vertex\n\
 	v_pos = (u_model * vertex4).xyz;\n\
+	#ifdef BLOCK_INSTANCING\n\
+		v_model = u_model;\n\
+	#endif\n\
   \n\
   \n\
 	//normal\n\
@@ -11455,34 +11566,40 @@ varying vec2 v_uvs;\n\
 #pragma shaderblock \"coord1\"\n\
 #ifdef BLOCK_COORD1\n\
 	varying vec2 v_uvs1;\n\
+#else\n\
+	const vec2 v_uvs1 = vec2(0.0);\n\
 #endif\n\
 #ifdef BLOCK_VERTEX_COLOR\n\
 	varying vec4 v_vertex_color;\n\
+#else\n\
+	const vec4 v_vertex_color = vec4(1.0);\n\
 #endif\n\
 #pragma shaderblock \"instancing\"\n\
 \n\
 //globals\n\
 uniform vec3 u_camera_eye;\n\
 uniform vec4 u_clipping_plane;\n\
+uniform vec4 u_viewport;\n\
+#define lg_graph_viewport u_viewport\n\
 uniform float u_time;\n\
 uniform vec4 u_background_color;\n\
 uniform vec4 u_material_color;\n\
-#ifdef BLOCK_INSTANCING\n\
-	mat4 u_model;\n\
-	varying mat4 v_model;\n\
-	//varying v_instance_id;\n\
-#else\n\
-	uniform mat4 u_model;\n\
-	//float v_instance_id;\n\
-#endif\n\
-uniform mat4 u_normal_model;\n\
+" + graphMaterialObjectTransforms + "\n\
 uniform mat4 u_view;\n\
 uniform mat4 u_viewprojection;\n\
 #pragma snippet \"input\"\n\
 \n\
 #pragma snippet \"testClippingPlane\"\n\
 \n\
+#define lg_camera_eye u_camera_eye\n\
+#define lg_camera_view u_view\n\
 {{fs_out}}\n\
+{{uniforms}}\n\
+{{fs_functions}}\n\
+{{functions}}\n\
+#define v_coord v_uvs\n\
+#define fragcolor color\n\
+#define _final_color color\n\
 \n\
 void main() {\n\
 	Input IN = getInput();\n\
@@ -11502,15 +11619,21 @@ void main() {\n\
 	#ifdef BLOCK_COORD1\n\
 		IN.uv1 = v_uvs1;\n\
 	#endif\n\
-	vec4 _final_color = vec4(1.0);\n\
+	vec2 uv = v_uvs;\n\
+	vec4 color = vec4(1.0);\n\
+	vec3 lg_view_pos = (u_view * vec4(v_pos, 1.0)).xyz;\n\
+	vec3 lg_view_normal = mat3(u_view) * v_normal;\n\
+	// Only a perspective view-projection matrix has a nonzero spatial part in its last row.\n\
+	vec3 clipW = vec3(u_viewprojection[0].w, u_viewprojection[1].w, u_viewprojection[2].w);\n\
+	vec3 lg_view_dir = dot(clipW, clipW) > 0.0 ? -lg_view_pos : vec3(0.0, 0.0, 1.0);\n\
 	vec4 _final_color1 = vec4(0.0);\n\
 {{fs_code}}\n\
 	\n\
 	#ifdef DRAW_BUFFERS\n\
-	  gl_FragData[0] = _final_color;\n\
+	  gl_FragData[0] = color;\n\
 	  #ifdef BLOCK_FIRSTPASS\n\
 		  #ifdef BLOCK_NORMALBUFFER\n\
-			  gl_FragData[1] = vec4( o.Normal * 0.5 + vec3(0.5), 1.0 );\n\
+			  gl_FragData[1] = vec4( normalize(IN.worldNormal) * 0.5 + vec3(0.5), 1.0 );\n\
 		  #else\n\
 			  gl_FragData[1] = _final_color1;\n\
 		  #endif\n\
@@ -11518,40 +11641,54 @@ void main() {\n\
 		  gl_FragData[1] = vec4(0.0);\n\
 	 #endif\n\
 	#else\n\
-	  gl_FragColor = _final_color;\n\
+	  gl_FragColor = color;\n\
 	#endif\n\
 }\n\
 \n\
 \\shadow.fs\n\
 \n\
-precision mediump float;\n\
-\n\
-//varyings\n\
-varying vec3 v_pos;\n\
-varying vec3 v_normal;\n\
-varying vec2 v_uvs;\n\
-varying vec3 v_local_pos;\n\
-varying vec3 v_local_normal;\n\
-\n\
-//globals\n\
-uniform vec3 u_camera_eye;\n\
-uniform vec4 u_clipping_plane;\n\
-uniform vec4 u_material_color;\n\
-\n\
-uniform mat3 u_texture_matrix;\n\
-\n\
-#pragma snippet \"input\"\n\
-#pragma snippet \"surface\"\n\
-#pragma snippet \"perturbNormal\"\n\
-#define SHADOWMAP\n\
-\n\
-{{fs_out}}\n\
-\n\
+precision highp float;\n\
+varying mediump vec3 v_pos;\n\
+varying mediump vec3 v_normal;\n\
+varying mediump vec2 v_uvs;\n\
+varying mediump vec3 v_local_pos;\n\
+varying mediump vec3 v_local_normal;\n\
+#pragma shaderblock \"vertex_color\"\n\
+#pragma shaderblock \"coord1\"\n\
+#ifdef BLOCK_COORD1\n\
+	varying mediump vec2 v_uvs1;\n\
+#else\n\
+	const vec2 v_uvs1 = vec2(0.0);\n\
+#endif\n\
+#ifdef BLOCK_VERTEX_COLOR\n\
+	varying mediump vec4 v_vertex_color;\n\
+#else\n\
+	const vec4 v_vertex_color = vec4(1.0);\n\
+#endif\n\
+#pragma shaderblock \"instancing\"\n\
+" + graphMaterialObjectTransforms + "\n\
+uniform mediump mat4 u_view;\n\
+uniform mediump mat4 u_viewprojection;\n\
+uniform mediump float u_time;\n\
+uniform mediump vec4 u_viewport;\n\
+#define lg_graph_viewport u_viewport\n\
+#define v_coord v_uvs\n\
+#pragma snippet \"PackDepth32\"\n\
+uniform mediump vec3 u_camera_eye;\n\
+#define lg_camera_eye u_camera_eye\n\
+#define lg_camera_view u_view\n\
+{{shadow_uniforms}}\n\
+{{shadow_functions}}\n\
 void main() {\n\
-	Input IN = getInput();\n\
-	IN.vertex = v_local_pos;\n\
-	IN.normal = v_local_normal;\n\
-	gl_FragColor = vec4(u_material_color,1.0);\n\
+	#ifdef BLOCK_INSTANCING\n\
+		u_model = v_model;\n\
+	#endif\n\
+	vec3 lg_view_pos = (u_view * vec4(v_pos, 1.0)).xyz;\n\
+	vec3 lg_view_normal = mat3(u_view) * v_normal;\n\
+	vec3 clipW = vec3(u_viewprojection[0].w, u_viewprojection[1].w, u_viewprojection[2].w);\n\
+	vec3 lg_view_dir = dot(clipW, clipW) > 0.0 ? -lg_view_pos : vec3(0.0, 0.0, 1.0);\n\
+	{{shadow_code}}\n\
+	gl_FragColor = PackDepth32(gl_FragCoord.z);\n\
 }\n\
 ";
 ///@FILE:../src/componentContainer.js
@@ -20597,9 +20734,27 @@ GraphCode.prototype.setData = function( data, skip_modified_flag )
 			this._data = JSON.parse( JSON.stringify( data ) ); //clone...
 	}
 
-	this._graph.configure( this._data );
-	
 	this.type = this._data.type || LS.GraphCode.LOGIC_GRAPH;
+	if(this.type === GraphCode.SHADER_GRAPH && Array.isArray(this._data.nodes))
+	{
+		// Resolve the shader namespace at the resource boundary without aliasing logic nodes.
+		var registry = LiteGraph.registered_node_types;
+		var prefix = "shader::";
+		var has_type = Object.prototype.hasOwnProperty;
+		for(var i = 0; i < this._data.nodes.length; ++i)
+		{
+			var node = this._data.nodes[i];
+			if(!node || typeof node.type !== "string")
+				continue;
+			if(has_type.call(registry, node.type) && typeof registry[node.type].prototype.onGetCode === "function")
+				continue;
+			var counterpart = node.type.indexOf(prefix) === 0 ? node.type.slice(prefix.length) : prefix + node.type;
+			if(has_type.call(registry, counterpart) && typeof registry[counterpart].prototype.onGetCode === "function")
+				node.type = counterpart;
+		}
+	}
+	this._graph.configure( this._data );
+	this._code_version = null;
 	this.extra = this._data.extra || {};
 	this.properties = this._data.properties || [];
 
@@ -20657,78 +20812,52 @@ GraphCode.prototype.propagate = function()
 //as_string for debug
 GraphCode.prototype.getShaderCode = function( as_string, template )
 {
-	if( this._shader_code && this._code_version == this._graph._version )
+	template = template || LS.GraphMaterial.code_template;
+	if( this._shader_code && this._code_version === this._graph._version && this._code_template === template )
+		return as_string ? this._shader_code.code : this._shader_code;
+
+	var code;
+	this._materialPlanarReflection = null;
+	var legacy_output = this._graph.findNodesByType("shader/output")[0];
+	if(legacy_output && legacy_output.getShaderCode)
+		code = legacy_output.getShaderCode( template );
+	else
 	{
-		if( as_string )
-			return this._shader_code._code;
-		return this._shader_code;
+		var context_class = LiteGraph.Shaders && LiteGraph.Shaders.ShaderContext;
+		if(!context_class)
+			return null;
+		var context = new context_class();
+		context.materialSurface = true;
+		context.allowPlanarReflection = true;
+		context.planarReflectionInScreenSpace = true;
+		var blocks = context.computeCodeBlocks( this._graph );
+		if(!blocks)
+			return null;
+		this._materialRuntimeUniforms = context.materialRandoms ? Array.from(context.materialRandoms) : [];
+		if (Object.prototype.hasOwnProperty.call(context._uniforms, "lg_graph_time"))
+			this._materialRuntimeUniforms.push("lg_graph_time");
+		if (Object.prototype.hasOwnProperty.call(context._uniforms, "lg_graph_scene_time"))
+			this._materialRuntimeUniforms.push("lg_graph_scene_time");
+		var compileMask = LiteGraph.Shaders.computeMaterialMask;
+		var mask = compileMask && compileMask(new context_class(), this._graph);
+		if(mask)
+		{
+			blocks.shadow_uniforms = mask.uniforms;
+			blocks.shadow_functions = mask.functions;
+			blocks.shadow_code = mask.code;
+		}
+		this._materialPlanarReflection = context.planarReflection || null;
+		code = GL.Shader.replaceCodeUsingContext( template, blocks );
 	}
+	if(as_string || !code)
+		return code;
 
 	if(!this._shader_code)
 		this._shader_code = new LS.ShaderCode();
-
-	var output_node = this._graph.findNodesByClass("shader/output")[0];
-	if(!output_node)
-		return null;
-
-	//get code
-	var code = output_node.getShaderCode( template );
-	if( as_string )
-		return code;
 	this._shader_code.code = code;
 	this._code_version = this._graph._version;
+	this._code_template = template;
 	return this._shader_code;
-
-	/*
-	var context = {
-		vs_out: "",
-		vs_local: "",
-		vs_global: "",
-		fs_snippets: {}, //to request once snippets from LS.Shaders.snippets
-		fs_functions: {}, //to add once functions code
-		fs_out: "",
-		fs_code: ""
-	};
-
-	//place uniforms
-	for(var i = 0; i < this.properties.length; ++i)
-	{
-		var prop = this.properties[i];
-		var type = LS.GLSLCode.types_conversor[ prop.type.toLowerCase() ] || prop.type;
-		context.fs_out += "	uniform " + type + " u_" + prop.name + ";\n";
-	}
-
-	var nodes = this._graph._nodes_in_order;
-	this._graph.runStep(1);
-	if(nodes)
-		for(var i = 0; i < nodes.length; ++i)
-		{
-			var node = nodes[i];
-			if( node.onGetCode )
-				node.onGetCode( "glsl", context );
-		}
-
-	if( as_string )
-		return context.fs_code;
-
-	//expand requested functions
-	var fs_snippets_code = "";
-	for(var i in context.fs_snippets)
-		fs_snippets_code += "#pragma snippet \"" + i + "\"\n";
-	if(fs_snippets_code)
-		context.fs_out = fs_snippets_code + "\n" + context.fs_out;
-
-	var fs_functions_code = "";
-	for(var i in context.fs_functions)
-		fs_functions_code += context.fs_functions[i] + "\n";
-	if(fs_functions_code)
-		context.fs_out = fs_functions_code + "\n" + context.fs_out;
-
-
-	this._shader_code.code = LS.ShaderCode.replaceCode( template, context );
-	this._code_version = this._graph._version;
-	return this._shader_code;
-	*/
 }
 
 LS.GraphCode = GraphCode;
@@ -22436,60 +22565,206 @@ else
 
 
 // Stack of FX *****************************************
-function LGraphFXStack()
+function buildFXStackPasses(active, registry, helpers)
 {
-	this.addInput("Color","Texture");
-	this.addInput("Depth","Texture");
-	this.addInput("Intensity","number");
-	this.addOutput("Final","Texture");
-	this.properties = { intensity: 1, preserve_aspect: true };
-
-	this._fx_stack = new LS.FXStack();
-	this._fx_options = {};
+	const groups = [];
+	let group = [];
+	let hasColor = false;
+	let samplers = 0;
+	for (const {name, index} of active)
+	{
+		const effect = registry[name];
+		const count = Object.values(effect.uniforms || {}).filter((setting) => setting.type === "sampler2D").length;
+		if (group.length && (effect.break_pass || (effect.uv_code && hasColor) || samplers + count > 6))
+		{
+			groups.push(group);
+			group = [];
+			hasColor = false;
+			samplers = 0;
+		}
+		group.push({effect, index});
+		hasColor ||= Boolean(effect.code);
+		samplers += count;
+	}
+	if (group.length) groups.push(group);
+	return groups.map((group) =>
+	{
+		const functions = new Set();
+		const uniforms = [];
+		const coordinateCode = [];
+		const colorCode = [];
+		for (const {effect, index} of group)
+		{
+			for (const name of effect.functions || []) functions.add(name);
+			for (const [key, setting] of Object.entries(effect.uniforms || {}))
+			{
+				const type = setting.type === "color3" ? "vec3" : setting.type === "color4" ? "vec4" : setting.type;
+				uniforms.push({key, setting, type, index, name: setting.name + index});
+			}
+			if (effect.uv_code) coordinateCode.push(effect.uv_code.replace(/@/g, String(index)));
+			if (effect.code) colorCode.push(effect.code.replace(/@/g, String(index)));
+		}
+		const fragment = `precision highp float;
+varying vec2 v_coord;
+uniform sampler2D u_texture, u_depth_texture;
+uniform vec2 u_viewport, u_iviewport, u_depth_range, u_random;
+uniform float u_aspect;
+${uniforms.map(({name, type}) => "uniform " + type + " " + name + ";").join("\n")}
+${Array.from(functions, (name) => {
+	const code = helpers[name];
+	// Legacy LUT textures use a 512 x 512 atlas. Sampling their texel centers avoids changing asset sampler state.
+	return name === "LUT" ? code.replace(/texture2D\(textureB, (texPos[12])\)/g,
+		"texture2D(textureB, (floor(clamp($1, vec2(0.0), vec2(0.999999)) * 512.0) + 0.5) / 512.0)") : code;
+}).join("\n")}
+void main() {
+	vec2 uv = v_coord;
+	vec2 to_center = vec2(0.5) - uv;
+	float dist_to_center = length(to_center);
+	${coordinateCode.join("\n")}
+	vec4 color = texture2D(u_texture, uv);
+	${colorCode.join("\n")}
+	gl_FragColor = color;
+}`;
+		return {fragment, uniforms};
+	});
 }
 
-LGraphFXStack.title = "FXStack";
-LGraphFXStack.desc = "Apply FXs to Texture";
+const fxStackMix = `precision highp float;
+varying vec2 v_coord;
+uniform sampler2D u_texture, u_original;
+uniform float u_intensity;
+void main() {
+	gl_FragColor = mix(texture2D(u_original, v_coord), texture2D(u_texture, v_coord), u_intensity);
+}`;
+
+function LGraphFXStack()
+{
+	this.addInput("Color", "Texture");
+	this.addInput("Depth", "Texture");
+	this.addInput("Intensity", "number");
+	this.addOutput("Final", "Texture");
+	this.properties = { intensity: 1, preserve_aspect: true };
+	this._fx_stack = new LS.FXStack();
+	this._passes = [];
+	this._buffers = [];
+}
+
+LGraphFXStack.title = "FX Stack";
+LGraphFXStack.desc = "Apply an ordered stack of color, depth, and sampling effects to a texture.";
+
+LGraphFXStack.prototype.clearPasses = function()
+{
+	for (const pass of this._passes) gl.deleteProgram(pass.shader.program);
+	this._passes = [];
+	this._signature = null;
+};
+
+LGraphFXStack.prototype.getTarget = function(color, target)
+{
+	if (target && target.width === color.width && target.height === color.height && target.type === color.type)
+		return target;
+	if (target) target.delete();
+	return new GL.Texture(color.width, color.height, {type: color.type, format: gl.RGBA, filter: gl.LINEAR});
+};
 
 LGraphFXStack.prototype.onExecute = function()
 {
-	var tex = this.getInputData(0);
-	if(!tex)
+	if (!this.isOutputConnected(0)) return;
+	const color = this.getInputData(0);
+	const depth = this.getInputData(1);
+	const inputIntensity = this.getInputData(2);
+	const intensity = Math.max(0, Math.min(1, inputIntensity == null ? this.properties.intensity : inputIntensity));
+	if (!color || !intensity)
+	{
+		this.setOutputData(0, color || null);
 		return;
-
-	if(!this.isOutputConnected(0))
-		return; //saves work
-
-	var temp = this._final_texture;
-
-	if(!temp || temp.width != tex.width || temp.height != tex.height || temp.type != tex.type )
+	}
+	const assets = new Map();
+	const active = [];
+	const fx = this._fx_stack.fx;
+	const registry = LS.FXStack.available_fx;
+	for (let index = 0; index < fx.length; index++)
 	{
-		//we need two textures to do the blurring
-		this._final_texture = new GL.Texture( tex.width, tex.height, { type: tex.type, format: gl.RGBA, filter: gl.LINEAR });
+		const effect = fx[index];
+		const name = effect && effect.name;
+		if (!Object.prototype.hasOwnProperty.call(registry, name) || (!depth && (name === "fog" || name === "depth"))) continue;
+		const settings = Object.entries(registry[name].uniforms || {}).filter(([, setting]) => setting.type === "sampler2D");
+		for (const [key] of settings)
+			if (effect[key]) assets.set(key + index, this._fx_stack.getTexture(effect[key]));
+		if (settings.every(([key]) => assets.get(key + index))) active.push({name, index});
+	}
+	if (!active.length && !this._fx_stack.apply_fxaa)
+	{
+		this.setOutputData(0, color);
+		return;
+	}
+	const shape = JSON.stringify(active);
+	if (this._signature !== shape)
+	{
+		this.clearPasses();
+		this._passes = buildFXStackPasses(active, registry, LS.FXStack.available_functions).map(({fragment, uniforms}) =>
+			({shader: new GL.Shader(GL.Shader.SCREEN_VERTEX_SHADER, fragment), bindings: uniforms}));
+		this._signature = shape;
 	}
 
-	if( this.isInputConnected(1) )
-		this._fx_options.depth_texture = this.getInputData(1);
-
-	var intensity = this.properties.intensity;
-	if( this.isInputConnected(2) )
+	const dims = [color.width, color.height];
+	const inverse = [1 / color.width, 1 / color.height];
+	const states = [gl.DEPTH_TEST, gl.CULL_FACE, gl.BLEND];
+	const previous = states.map((state) => gl.isEnabled(state));
+	try
 	{
-		intensity = this.getInputData(2);
-		this.properties.intensity = intensity;
+		states.forEach((state) => gl.disable(state));
+		let texture = color;
+		let index = 0;
+		for (const {shader, bindings} of this._passes)
+		{
+			const values = {u_texture: 0, u_depth_texture: 1, u_viewport: dims, u_iviewport: inverse,
+				u_aspect: this.properties.preserve_aspect ? color.width / color.height : 1,
+				u_depth_range: depth && depth.near_far_planes || [0.1, 1000], u_random: [Math.random(), Math.random()]};
+			(depth || GL.Texture.getWhiteTexture()).bind(1);
+			let unit = 2;
+			for (const {key, name, setting, index: entry} of bindings)
+			{
+				const value = fx[entry][key];
+				if (setting.type === "sampler2D") values[name] = assets.get(key + entry).bind(unit++);
+				else values[name] = value == null ? setting.value : value;
+			}
+			const target = this._buffers[index] = this.getTarget(color, this._buffers[index]);
+			texture.copyTo(target, shader, values);
+			texture = target;
+			index = 1 - index;
+		}
+		if (this._fx_stack.apply_fxaa)
+		{
+			const target = this._buffers[index] = this.getTarget(color, this._buffers[index]);
+			const aa = GL.Shader.getFXAAShader();
+			texture.copyTo(target, aa, {u_texture: 0, u_viewportSize: dims, u_iViewportSize: inverse});
+			texture = target;
+		}
+
+		this._final_texture = this.getTarget(color, this._final_texture);
+		const mix = this._mix || (this._mix = new GL.Shader(GL.Shader.SCREEN_VERTEX_SHADER, fxStackMix));
+		color.bind(1);
+		texture.copyTo(this._final_texture, mix, {u_texture: 0, u_original: 1, u_intensity: intensity});
+		this.setOutputData(0, this._final_texture);
 	}
+	finally
+	{
+		states.forEach((state, index) => { if (previous[index]) gl.enable(state); else gl.disable(state); });
+	}
+};
 
-	//blur sometimes needs an aspect correction
-	var aspect = LiteGraph.camera_aspect;
-	if(!aspect && window.gl !== undefined)
-		aspect = gl.canvas.height / gl.canvas.width;
-	if(!aspect)
-		aspect = 1;
-	aspect = this.properties.preserve_aspect ? aspect : 1;
-
-	this._fx_stack.applyFX( tex, this._final_texture, this._fx_options );
-
-	this.setOutputData(0, this._final_texture);
-}
+LGraphFXStack.prototype.onStop = function()
+{
+	this.clearPasses();
+	this._buffers.splice(0).forEach((texture) => texture.delete());
+	if (this._final_texture) this._final_texture.delete();
+	this._final_texture = null;
+	if (this._mix) gl.deleteProgram(this._mix.program);
+	this._mix = null;
+	this.setOutputData(0, null);
+};
+LGraphFXStack.prototype.onRemoved = LGraphFXStack.prototype.onStop;
 
 LGraphFXStack.prototype.onInspect = function( inspector )
 {
@@ -22517,542 +22792,455 @@ LiteGraph.registerNodeType("texture/fxstack", LGraphFXStack );
 
 function LGraphHistogram()
 {
-	this.addInput("in","Texture");
-	this.addInput("enabled","Boolean");
-	this.addOutput("out","Texture");
-	this.properties = { enabled: true, scale: 0.5, position: [0,0], size: [1,1] };
+	this.addInput("in", "Texture");
+	this.addInput("enabled", "Boolean");
+	this.addOutput("out", "Texture");
+	this.properties = { enabled: true, scale: 0.5, position: [0, 0], size: [1, 1], show_overlay: true };
 }
 
 LGraphHistogram.title = "Histogram";
-LGraphHistogram.desc = "Overlaps an histogram";
-LGraphHistogram.priority = 2; //render at the end
+LGraphHistogram.desc = "Measure per-channel frequencies and draw a viewport histogram.";
 
 LGraphHistogram.prototype.onExecute = function()
 {
 	var tex = this.getInputData(0);
-
-	if( !tex )
-		return; //saves work
-
-	var enabled = this.getInputData(1);
-	if(enabled != null)
-		this.properties.enabled = Boolean( enabled );
-
-	if(this.properties.precision === LGraphTexture.PASS_THROUGH || this.properties.enabled === false )
-	{
-		this.setOutputData(0, tex);
+	var linked = this.getInputData(1);
+	var enabled = linked == null ? this.properties.enabled : Boolean(linked);
+	var overlay = this.properties.show_overlay !== false;
+	if (!tex || !enabled || this.properties.precision === LGraphTexture.PASS_THROUGH ||
+		(!overlay && !this.isOutputConnected(0)) || (gl.webgl_version === 1 && !gl.getExtension("OES_texture_float"))) {
+		this.setOutputData(0, tex || null);
 		return;
 	}
-
-	if(!this._points_mesh)
-	{
-		var w = 512;
-		var h = 256;
-		var vertices = new Float32Array(w*h*3);
-		for(var y = 0; y < h; ++y)
-			for(var x = 0; x < w; ++x)
-				vertices.set([x/w,y/h,0], y*w*3 + x*3);
-		this._points_mesh = GL.Mesh.load({ vertices: vertices });
+	if (!this._texture) {
+		this._texture = new GL.Texture(256, 1, {type: gl.FLOAT, format: gl.RGBA, filter: gl.NEAREST});
+		this._sampleTexture = new GL.Texture(512, 256, {format: gl.RGBA, filter: gl.NEAREST});
+		this._samples = new Uint8Array(512 * 256 * 4);
+		this._bins = new Float32Array(256 * 4);
 	}
-
-	var histogram_bins = 256;
-
-	if(!this._texture)
-		this._texture = new GL.Texture(histogram_bins,1,{ type: gl.FLOAT, magFilter: gl.LINEAR, format: gl.RGB});
-
-	if(!LGraphHistogram._shader)
-		LGraphHistogram._shader = new GL.Shader( LGraphHistogram.vertex_shader, LGraphHistogram.pixel_shader );
-
-	var mesh = this._points_mesh;
-	var shader = LGraphHistogram._shader;
-	var scale = this.properties.scale;
-	shader.setUniform("u_texture",0);
-	shader.setUniform("u_factor",1/512);
-	tex.bind(0);
-
-	gl.disable(gl.DEPTH_TEST);
-	gl.enable(gl.BLEND);
-	gl.blendFunc(gl.ONE,gl.ONE);
-
-	//compute
-	this._texture.drawTo( function(){
-		gl.clearColor(0,0,0,1);
-		gl.clear( gl.COLOR_BUFFER_BIT );
-		for(var i = 0; i < 3; ++i)
-		{
-			gl.colorMask( i == 0, i == 1, i == 2, true );
-			shader.setUniform("u_mask",LGraphHistogram.masks[i]);
-			shader.draw( mesh, gl.POINTS );
+	if (!LGraphHistogram._sampleShader) {
+		LGraphHistogram._sampleShader = new GL.Shader(GL.Shader.SCREEN_VERTEX_SHADER,
+			"precision highp float;\n" +
+			"varying vec2 v_coord; uniform sampler2D u_texture;\n" +
+			"void main() { vec3 color = texture2D(u_texture, v_coord - vec2(0.5 / 512.0, 0.5 / 256.0), -16.0).rgb;" +
+			" gl_FragColor = vec4(min(vec3(255.0), floor(clamp(color, 0.0, 1.0) * 256.0)) / 255.0, 1.0); }");
+	}
+	var depth = gl.isEnabled(gl.DEPTH_TEST);
+	var blend = gl.isEnabled(gl.BLEND);
+	var samples = this._samples;
+	try {
+		gl.disable(gl.DEPTH_TEST);
+		gl.disable(gl.BLEND);
+		this._sampleTexture.drawTo(function() {
+			tex.toViewport(LGraphHistogram._sampleShader);
+			gl.readPixels(0, 0, 512, 256, gl.RGBA, gl.UNSIGNED_BYTE, samples);
+		});
+		var bins = this._bins;
+		bins.fill(0);
+		for (var i = 0; i < samples.length; i += 4) {
+			bins[samples[i] * 4] += 1 / 512;
+			bins[samples[i + 1] * 4 + 1] += 1 / 512;
+			bins[samples[i + 2] * 4 + 2] += 1 / 512;
 		}
-		gl.colorMask( true,true,true, true );
-	});
-
-	if(!this._line_mesh)
-	{
-		var vertices = new Float32Array(histogram_bins*3);
-		for(var x = 0; x < histogram_bins; ++x)
-			vertices.set([x/histogram_bins,0,0], x*3);
-		this._line_mesh = GL.Mesh.load({ vertices: vertices });
+		for (var i = 3; i < bins.length; i += 4) bins[i] = 1;
+		this._texture.uploadData(bins, {no_flip: true}, true);
+		this.setOutputData(0, this._texture);
+	} finally {
+		if (depth) gl.enable(gl.DEPTH_TEST);
+		if (blend) gl.enable(gl.BLEND);
 	}
+	if (overlay) this.drawOverlay();
+};
 
-	if(!LGraphHistogram._line_shader)
-		LGraphHistogram._line_shader = new GL.Shader( LGraphHistogram.line_vertex_shader, LGraphHistogram.line_pixel_shader );
-
-	var mesh = this._line_mesh;
-	var shader = LGraphHistogram._line_shader;
-	shader.setUniform("u_texture",0);
-	shader.setUniform("u_scale",scale);
-	this._texture.bind(0);
-	gl.disable(gl.BLEND);
-
-	gl.viewport( this.properties.position[0] * gl.canvas.width, this.properties.position[1] * gl.canvas.height, 
-				this.properties.size[0] * gl.canvas.width, this.properties.size[1] * gl.canvas.height );
-
-	for(var i = 0; i < 3; ++i)
-	{
-		shader.setUniform("u_mask",LGraphHistogram.masks[i]);
-		shader.draw( mesh, gl.LINE_STRIP );
+LGraphHistogram.prototype.drawOverlay = function()
+{
+	if (!this._texture) return;
+	var size = this.properties.size || [1, 1];
+	if (size[0] <= 0 || size[1] <= 0) return;
+	var position = this.properties.position || [0, 0];
+	if (!this._line_mesh) {
+		var vertices = new Float32Array(256 * 3);
+		for (var x = 0; x < 256; x++) vertices[x * 3] = x / 256;
+		this._line_mesh = GL.Mesh.load({vertices: vertices});
 	}
+	if (!LGraphHistogram._lineShader) {
+		LGraphHistogram._lineShader = new GL.Shader(
+			"precision highp float; attribute vec3 a_vertex; uniform sampler2D u_texture; uniform vec3 u_mask; uniform float u_scale;" +
+			"void main() { float value = dot(texture2D(u_texture, vec2(a_vertex.x + 0.5 / 256.0, 0.5)).rgb, u_mask);" +
+			"gl_Position = vec4(a_vertex.x * 2.0 - 1.0, value * u_scale * 2.0 - 1.0, 0.0, 1.0); }",
+			"precision highp float; uniform vec3 u_mask; void main() { gl_FragColor = vec4(u_mask, 1.0); }");
+	}
+	var old = Array.from(gl.viewport_data);
+	var depth = gl.isEnabled(gl.DEPTH_TEST);
+	var blend = gl.isEnabled(gl.BLEND);
+	var shader = LGraphHistogram._lineShader;
+	var scale = Number.isFinite(this.properties.scale) ? this.properties.scale : 0.5;
+	try {
+		gl.disable(gl.BLEND);
+		gl.disable(gl.DEPTH_TEST);
+		gl.viewport(old[0] + old[2] * position[0], old[1] + old[3] * position[1], old[2] * size[0], old[3] * size[1]);
+		this._texture.bind(0);
+		for (var i = 0; i < 3; i++) {
+			shader.uniforms({u_texture: 0, u_scale: scale, u_mask: LGraphHistogram.masks[i]}).draw(this._line_mesh, gl.LINE_STRIP);
+		}
+	} finally {
+		gl.viewport.apply(gl, old);
+		if (depth) gl.enable(gl.DEPTH_TEST);
+		if (blend) gl.enable(gl.BLEND);
+	}
+};
 
-	this.setOutputData(0, this._texture );
+LGraphHistogram.prototype.onRemoved = function()
+{
+	if (this._texture) this._texture.delete();
+	if (this._sampleTexture) this._sampleTexture.delete();
+	if (this._line_mesh) this._line_mesh.delete();
+	this._texture = this._sampleTexture = this._line_mesh = this._samples = this._bins = null;
+};
 
-	gl.viewport( 0,0, gl.canvas.width, gl.canvas.height );
-}
-
-LGraphHistogram.masks = [vec3.fromValues(1,0,0),vec3.fromValues(0,1,0),vec3.fromValues(0,0,1)];
-
-LGraphHistogram.vertex_shader = "precision highp float;\n\
-	\n\
-	attribute vec3 a_vertex;\n\
-	uniform sampler2D u_texture;\n\
-	uniform vec3 u_mask;\n\
-	\n\
-	void main() {\n\
-		vec3 color = texture2D( u_texture, a_vertex.xy ).xyz * u_mask;\n\
-		float pos = min(1.0,length(color));\n\
-		gl_Position = vec4(pos*2.0-1.0,0.5,0.0,1.0);\n\
-		gl_PointSize = 1.0;\n\
-	}\n\
-";
-
-LGraphHistogram.pixel_shader = "precision highp float;\n\
-	uniform float u_factor;\n\
-	void main() {\n\
-		gl_FragColor = vec4(u_factor);\n\
-	}\n\
-";
-
-LGraphHistogram.line_vertex_shader = "precision highp float;\n\
-	\n\
-	attribute vec3 a_vertex;\n\
-	uniform sampler2D u_texture;\n\
-	uniform vec3 u_mask;\n\
-	uniform float u_scale;\n\
-	\n\
-	void main() {\n\
-		vec3 color = texture2D( u_texture, a_vertex.xy ).xyz * u_mask;\n\
-		float pos = length(color);\n\
-		gl_Position = vec4(a_vertex.x*2.0-1.0, u_scale*pos*2.0-1.0,0.0,1.0);\n\
-	}\n\
-";
-
-LGraphHistogram.line_pixel_shader = "precision highp float;\n\
-	uniform vec3 u_mask;\n\
-	void main() {\n\
-		gl_FragColor = vec4(u_mask,1.0);\n\
-	}\n\
-";
+LGraphHistogram.masks = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
 LiteGraph.registerNodeType("texture/histogram", LGraphHistogram );
 
 
 function LGraphCameraMotionBlur()
 {
-	this.addInput("color","Texture");
-	this.addInput("depth","Texture");
-	this.addInput("camera","Camera");
-	this.addOutput("out","Texture");
-	this.properties = { enabled: true, intensity: 1, ghosting_mitigation: true, ghosting_threshold: 0.4, freeze_camera: false, low_quality: false, precision: LGraphTexture.DEFAULT };
-
-	this._inv_matrix = mat4.create();
+	this.addInput("color", "Texture");
+	this.addInput("depth", "Texture");
+	this.addInput("camera", "Camera");
+	this.addOutput("out", "Texture");
+	this.properties = {enabled: true, intensity: 1, ghosting_mitigation: true, ghosting_threshold: 0.4,
+		freeze_camera: false, low_quality: false, precision: LGraphTexture.DEFAULT};
+	this._current = mat4.create();
 	this._previous_viewprojection_matrix = mat4.create();
-
-	this._uniforms = { 
-		u_color_texture:0,
-		u_depth_texture:1,
-		u_inv_vp: this._inv_matrix,
-		u_intensity: 1,
-		u_camera_planes: null,
-		u_viewprojection_matrix: null,
-		u_previous_viewprojection_matrix: this._previous_viewprojection_matrix
-	};
+	this._inv_matrix = mat4.create();
 }
 
-LGraphCameraMotionBlur.widgets_info = {
-	"precision": { widget:"combo", values: litegraph_texture_found ? LGraphTexture.MODE_VALUES : [] }
-};
-
 LGraphCameraMotionBlur.title = "Camera Motion Blur";
-LGraphCameraMotionBlur.desc = "A motion blur but only for camera movement";
+LGraphCameraMotionBlur.desc = "Reproject depth through the previous camera to blur camera movement.";
+LGraphCameraMotionBlur.widgets_info = {precision: {widget: "combo", values: litegraph_texture_found ? LGraphTexture.MODE_VALUES : []}};
+LGraphCameraMotionBlur._shaders = {};
 
 LGraphCameraMotionBlur.prototype.onExecute = function()
 {
-	var tex = this.getInputData(0);
+	if (!this.isOutputConnected(0)) return;
+	var source = this.getInputData(0);
 	var depth = this.getInputData(1);
-	var camera = this.getInputData(2);
-
-	if( !this.isOutputConnected(0) || !tex || !depth || !camera)
-		return; //saves work
-
-	var enabled = this.getInputData(3);
-	if(enabled != null)
-		this.properties.enabled = Boolean( enabled );
-
-	if(this.properties.precision === LGraphTexture.PASS_THROUGH || this.properties.enabled === false )
-	{
-		this.setOutputData(0, tex);
+	var camera = this.getInputData(2) || LS.Renderer._current_camera;
+	var linked = this.getInputData(3);
+	var enabled = linked == null ? this.properties.enabled : Boolean(linked);
+	var precision = this.properties.precision;
+	if (!source || !depth || !camera || !camera.getViewProjectionMatrix || !enabled || precision === LGraphTexture.PASS_THROUGH) {
+		this._lastCamera = null;
+		this.setOutputData(0, source || null);
 		return;
 	}
 
-	var width = tex.width;
-	var height = tex.height;
-	var type = this.precision === LGraphTexture.LOW ? gl.UNSIGNED_BYTE : gl.HIGH_PRECISION_FORMAT;
-	if (this.precision === LGraphTexture.DEFAULT)
-		type = tex.type;
-	if(!this._tex || this._tex.width != width || this._tex.height != height || this._tex.type != type )
-		this._tex = new GL.Texture( width, height, { type: type, format: gl.RGBA, filter: gl.LINEAR });
-
-	if( this.properties.low_quality )
-	{
-		if(!LGraphCameraMotionBlur._shader_low)
-		{
-			LGraphCameraMotionBlur._shader_low = new GL.Shader( GL.Shader.SCREEN_VERTEX_SHADER, LGraphCameraMotionBlur.pixel_shader, { SAMPLES:"4" } );
-			LGraphCameraMotionBlur._shader_no_ghosting_low = new GL.Shader( GL.Shader.SCREEN_VERTEX_SHADER, LGraphCameraMotionBlur.pixel_shader, { GHOST_CORRECTION: "", SAMPLES:"4" } );
-		}
+	var current = this._current;
+	var previous = this._previous_viewprojection_matrix;
+	camera.getViewProjectionMatrix(current);
+	if (this._lastCamera !== camera) {
+		this._lastCamera = camera;
+		previous.set(current);
 	}
-	else
-	{
-		if(!LGraphCameraMotionBlur._shader)
-		{
-			LGraphCameraMotionBlur._shader = new GL.Shader( GL.Shader.SCREEN_VERTEX_SHADER, LGraphCameraMotionBlur.pixel_shader );
-			LGraphCameraMotionBlur._shader_no_ghosting = new GL.Shader( GL.Shader.SCREEN_VERTEX_SHADER, LGraphCameraMotionBlur.pixel_shader, { GHOST_CORRECTION: "" } );
-		}
+	var intensity = Number.isFinite(this.properties.intensity) ? this.properties.intensity : 1;
+	if (intensity === 0 || current.every(function(value, i) { return value === previous[i]; }) || !mat4.invert(this._inv_matrix, current)) {
+		if (!this.properties.freeze_camera) previous.set(current);
+		this.setOutputData(0, source);
+		return;
 	}
 
-	var shader = null;
-	
-	if( this.properties.low_quality )
-		shader = this.properties.ghosting_mitigation ? LGraphCameraMotionBlur._shader_no_ghosting_low : LGraphCameraMotionBlur._shader_low;
-	else
-		shader = this.properties.ghosting_mitigation ? LGraphCameraMotionBlur._shader_no_ghosting : LGraphCameraMotionBlur._shader;
-
-	var inv = this._inv_matrix;
-	var vp = camera._viewprojection_matrix;
-	var prev = this._previous_viewprojection_matrix;
-	var optimize = false; //skip algorithm when camera hasnt moved
-	var intensity = this.properties.intensity;
-
-	var uniforms = this._uniforms;
-	uniforms.u_intensity = intensity;
-	uniforms.u_viewprojection_matrix =  camera._viewprojection_matrix;
-	uniforms.u_camera_planes =  camera._uniforms.u_camera_planes;
-	uniforms.u_ghosting_threshold = this.properties.ghosting_threshold || 0.4;
-
-	var diff = 0;
-	for(var i = 0; i < prev.length; ++i)
-		diff += Math.abs( vp[i] - prev[i] );
-	if(diff < 0.0001 && optimize) //no camera movement, skip process
-	{
-		tex.copyTo( this._tex );
+	var samples = this.properties.low_quality ? 4 : 16;
+	var reject = this.properties.ghosting_mitigation;
+	var key = samples + "/" + Number(Boolean(reject));
+	var shader = LGraphCameraMotionBlur._shaders[key];
+	if (!shader) {
+		var defines = {SAMPLES: String(samples)};
+		if (reject) defines.GHOST_CORRECTION = "1";
+		shader = LGraphCameraMotionBlur._shaders[key] = new GL.Shader(GL.Shader.SCREEN_VERTEX_SHADER,
+			LGraphCameraMotionBlur.pixel_shader, defines);
 	}
-	else
-	{
-		mat4.invert( inv, camera._viewprojection_matrix );
+	var old = this._tex;
+	this._tex = LGraphTexture.getTargetTexture(source, old, precision === LGraphTexture.REUSE ? LGraphTexture.DEFAULT : precision);
+	if (old && old !== this._tex) old.delete();
+	var threshold = this.properties.ghosting_threshold;
+	var uniforms = {u_color_texture: 0, u_depth_texture: 1, u_inv_vp: this._inv_matrix,
+		u_previous_viewprojection_matrix: previous, u_camera_planes: [camera.near, camera.far], u_intensity: intensity,
+		u_ghosting_threshold: Number.isFinite(threshold) ? Math.max(0, threshold) : 0.4,
+		u_orthographic: camera.type !== LS.Camera.PERSPECTIVE, u_reverse_depth: false, u_log_depth: false, u_camera_reversed: false};
+	var tests = [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE];
+	var states = tests.map(function(state) { return gl.isEnabled(state); });
+	try {
+		tests.forEach(function(state) { gl.disable(state); });
 		this._tex.drawTo(function() {
-			gl.disable( gl.DEPTH_TEST );
-			gl.disable( gl.CULL_FACE );
-			gl.disable( gl.BLEND );
-			tex.bind(0);
+			source.bind(0);
 			depth.bind(1);
-			var mesh = GL.Mesh.getScreenQuad();
-			shader.uniforms( uniforms ).draw( mesh );
+			shader.uniforms(uniforms).draw(GL.Mesh.getScreenQuad());
 		});
+	} finally {
+		tests.forEach(function(state, i) { if (states[i]) gl.enable(state); });
 	}
-
-	if(!this.properties.freeze_camera)
-		prev.set( camera._viewprojection_matrix );
-
-	this.setOutputData( 0, this._tex );
-}
+	if (!this.properties.freeze_camera) previous.set(current);
+	this.setOutputData(0, this._tex);
+};
 
 LGraphCameraMotionBlur.prototype.onGetInputs = function()
 {
-	return [["enabled","boolean"]];
+	return [["enabled", "boolean"]];
+};
+
+LGraphCameraMotionBlur.prototype.onStop = function()
+{
+	if (this._tex) this._tex.delete();
+	this._tex = this._lastCamera = null;
+	this.setOutputData(0, null);
+};
+
+LGraphCameraMotionBlur.prototype.onRemoved = LGraphCameraMotionBlur.prototype.onStop;
+
+LGraphCameraMotionBlur.pixel_shader = `
+precision highp float;
+varying vec2 v_coord;
+uniform sampler2D u_color_texture;
+uniform sampler2D u_depth_texture;
+uniform mat4 u_inv_vp;
+uniform mat4 u_previous_viewprojection_matrix;
+uniform vec2 u_camera_planes;
+uniform float u_intensity;
+uniform float u_ghosting_threshold;
+uniform bool u_orthographic;
+uniform bool u_reverse_depth;
+uniform bool u_log_depth;
+uniform bool u_camera_reversed;
+#ifndef SAMPLES
+#define SAMPLES 16
+#endif
+
+float depthAt(vec2 uv) {
+    float depth = texture2D(u_depth_texture, uv).r;
+    if (u_reverse_depth) depth = 1.0 - depth;
+    if (u_log_depth) {
+        float nearPlane = u_camera_planes.x;
+        float farPlane = u_camera_planes.y;
+        float distance = max(nearPlane, exp2(depth * log2(farPlane + 1.0)) - 1.0);
+        return farPlane * (distance - nearPlane) / (distance * (farPlane - nearPlane));
+    }
+    return depth;
 }
 
-LGraphCameraMotionBlur.pixel_shader = "precision highp float;\n\
-		\n\
-		uniform sampler2D u_color_texture;\n\
-		uniform sampler2D u_depth_texture;\n\
-		varying vec2 v_coord;\n\
-		uniform mat4 u_inv_vp;\n\
-		uniform mat4 u_viewprojection_matrix;\n\
-		uniform mat4 u_previous_viewprojection_matrix;\n\
-		uniform vec2 u_camera_planes;\n\
-		uniform float u_intensity;\n\
-		uniform float u_ghosting_threshold;\n\
-		#ifndef SAMPLES\n\
-			#define SAMPLES 16\n\
-		#endif\n\
-		\n\
-		void main() {\n\
-			vec2 uv = v_coord;\n\
-			float depth = texture2D(u_depth_texture, uv).x;\n\
-			float zNear = u_camera_planes.x;\n\
-			float zFar = u_camera_planes.y;\n\
-			//float z = (2.0 * zNear) / (zFar + zNear - depth * (zFar - zNear));\n\
-			depth = depth * 2.0 - 1.0;\n\
-			float z = zNear * (depth + 1.0) / (zFar + zNear - depth * (zFar - zNear));\n\
-			vec4 screenpos = vec4( uv * 2.0 - vec2(1.0), depth, 1.0 );\n\
-			vec4 pos = u_inv_vp * screenpos;\n\
-			pos /= pos.w;\n\
-			vec4 old_screenpos = u_previous_viewprojection_matrix * pos;\n\
-			old_screenpos /= old_screenpos.w;\n\
-			vec2 uv_final = old_screenpos.xy * 0.5 + vec2(0.5);\n\
-			vec2 uv_delta = (uv_final - uv);\n\
-			uv -= uv_delta * 0.5;\n\
-			//uv_delta *= 1.0 - z;\n\
-			uv_delta *= u_intensity / float(SAMPLES);\n\
-			vec4 color = vec4(0.0);\n\
-			float total = 0.0;\n\
-			float amount = 1.0;\n\
-			for(int i = 0; i < SAMPLES; ++i)\n\
-			{\n\
-				#ifdef GHOST_CORRECTION\n\
-					float old_depth = texture2D(u_depth_texture, uv).x;\n\
-					old_depth = old_depth * 2.0 - 1.0;\n\
-					float old_z = zNear * (old_depth + 1.0) / (zFar + zNear - old_depth * (zFar - zNear));\n\
-					if( abs(old_z - z) > u_ghosting_threshold )\n\
-					{\n\
-						uv += uv_delta;\n\
-						continue;\n\
-					}\n\
-				#endif\n\
-				color += texture2D( u_color_texture, uv );\n\
-				uv += uv_delta;\n\
-				total += amount;\n\
-			}\n\
-			gl_FragColor = color / total;\n\
-			//gl_FragColor = vec4( abs( old_screenpos.xy ), 1.0, 1.0 );\n\
-			//gl_FragColor = texture2D( u_color_texture, uv_final );\n\
-			//gl_FragColor = vec4( abs( pos.xyz * 0.001 ), 1.0 );\n\
-			//gl_FragColor = vec4( vec3( abs(old_z - z) ), 1.0);\n\
-		}\n\
-		";
+float linearDepth(float depth) {
+    if (u_orthographic) return depth;
+    float nearPlane = u_camera_planes.x;
+    float farPlane = u_camera_planes.y;
+    return nearPlane * depth / (farPlane - depth * (farPlane - nearPlane));
+}
+
+void main() {
+    float depth = depthAt(v_coord);
+    vec4 center = texture2D(u_color_texture, v_coord);
+    float clipDepth = u_camera_reversed ? 1.0 - depth : depth * 2.0 - 1.0;
+    vec4 world = u_inv_vp * vec4(v_coord * 2.0 - 1.0, clipDepth, 1.0);
+    vec4 previous = u_previous_viewprojection_matrix * world;
+    if (abs(previous.w) < 0.000001) {
+        gl_FragColor = center;
+        return;
+    }
+    vec2 velocity = (previous.xy / previous.w * 0.5 + 0.5 - v_coord) * u_intensity;
+    vec2 uv = v_coord - velocity * 0.5;
+    vec2 stepUV = velocity / float(SAMPLES);
+    vec4 sum = vec4(0.0);
+    float count = 0.0;
+    for (int i = 0; i < SAMPLES; ++i) {
+        #ifdef GHOST_CORRECTION
+        if (abs(linearDepth(depthAt(uv)) - linearDepth(depth)) <= u_ghosting_threshold)
+        #endif
+        {
+            sum += texture2D(u_color_texture, uv);
+            count += 1.0;
+        }
+        uv += stepUV;
+    }
+    gl_FragColor = count > 0.0 ? sum / count : center;
+}
+`;
 
 LiteGraph.registerNodeType("texture/motionBlur", LGraphCameraMotionBlur );
 
 
 function LGraphVolumetricLight()
 {
-	this.addInput("color","Texture");
-	this.addInput("depth","Texture");
-	this.addInput("camera","Camera");
-	this.addInput("light","Light,Component");
-	this.addOutput("out","Texture");
-	this.properties = { enabled: true, intensity: 1, attenuation: 2.0, precision: LGraphTexture.DEFAULT };
-
-	this._inv_matrix = mat4.create();
-
-	this._uniforms = { 
-		u_color_texture:0,
-		u_depth_texture:1,
-		u_shadow_texture:2,
-		u_noise_texture:3,
-		u_intensity: 1,
-		u_camera_planes: null,
-		u_inv_vp: this._inv_matrix,
-		u_rand: vec2.create()
-	};
+	this.addInput("color", "Texture");
+	this.addInput("depth", "Texture");
+	this.addInput("camera", "Camera");
+	this.addInput("light", "Light,Component");
+	this.addOutput("out", "Texture");
+	this.properties = { enabled: true, intensity: 1, attenuation: 2, precision: LGraphTexture.DEFAULT };
+	this._inverse_camera = mat4.create();
+	this._light_position = vec3.create();
+	this._to_light = vec3.create();
+	this._light_color = vec3.create();
 }
 
 LGraphVolumetricLight.widgets_info = {
-	"precision": { widget:"combo", values: LGraphTexture.MODE_VALUES }
+	precision: { widget: "combo", values: LGraphTexture.MODE_VALUES },
+	intensity: { min: 0 }, attenuation: { min: 0.05 }
 };
 
 LGraphVolumetricLight.title = "Volumetric Light";
-LGraphVolumetricLight.desc = "Adds fog with volumetric light";
-
-LGraphVolumetricLight.prototype.onExecute = function()
-{
-	var tex = this.getInputData(0);
-	var depth = this.getInputData(1);
-	var camera = this.getInputData(2);
-	var light = this.getInputData(3);
-
-	if( !this.isOutputConnected(0))
-		return; //saves work
-
-	var enabled = this.getInputData(4);
-	if(enabled != null)
-		this.properties.enabled = Boolean( enabled );
-
-	var shadowmap = null;
-	if(light && light._shadowmap)
-		shadowmap = light._shadowmap._texture;
-
-	if(this.properties.precision === LGraphTexture.PASS_THROUGH || this.properties.enabled === false || !depth || !camera || !light || !shadowmap )
-	{
-		this.setOutputData(0, tex);
-		return;
-	}
-
-	var width = depth.width;
-	var height = depth.height;
-	var type = this.precision === LGraphTexture.LOW ? gl.UNSIGNED_BYTE : gl.HIGH_PRECISION_FORMAT;
-	if (this.precision === LGraphTexture.DEFAULT)
-		type = tex ? tex.type : gl.UNSIGNED_BYTE;
-	if(!this._tex || this._tex.width != width || this._tex.height != height || this._tex.type != type )
-		this._tex = new GL.Texture( width, height, { type: type, format: gl.RGBA, filter: gl.LINEAR });
-
-	if(!LGraphVolumetricLight._shader_spot)
-	{
-		LGraphVolumetricLight._shader_spot = new GL.Shader( GL.Shader.SCREEN_VERTEX_SHADER, LGraphVolumetricLight.pixel_shader, { USE_SPOT:"" } );
-		LGraphVolumetricLight._shader_directional = new GL.Shader( GL.Shader.SCREEN_VERTEX_SHADER, LGraphVolumetricLight.pixel_shader, { USE_DIRECTIONAL:"" } );
-		//LGraphVolumetricLight._shader_omni = new GL.Shader( GL.Shader.SCREEN_VERTEX_SHADER, LGraphVolumetricLight.pixel_shader, { USE_OMNI:"" } );
-	}
-
-	var shader = null;
-
-	switch( light.type )
-	{
-		case LS.Light.SPOT: shader = LGraphVolumetricLight._shader_spot; break;
-		case LS.Light.DIRECTIONAL: shader = LGraphVolumetricLight._shader_directional; break;
-		case LS.Light.OMNI: //shader = LGraphVolumetricLight._shader_omni;
-			//not supported yet
-			console.warn("volumetric light not supported for omni lights");
-			this.properties.enabled = false;
-			return;
-			break;
-		default:
-			return;
-	}
-
-	var vp = camera._viewprojection_matrix;
-	var intensity = this.properties.intensity;
-	var inv = this._inv_matrix;
-	mat4.invert( inv, camera._viewprojection_matrix );
-
-	var uniforms = this._uniforms;
-	uniforms.u_intensity = intensity;
-	uniforms.u_camera_planes = camera._uniforms.u_camera_planes;
-	uniforms.u_shadow_params = light._uniforms.u_shadow_params;
-	uniforms.u_attenuation = this.properties.attenuation;
-	uniforms.u_rand[1] = uniforms.u_rand[0] = 0;
-
-	var light_uniforms = light._uniforms;
-
-	if(!tex)
-		tex = LS.Renderer._black_texture;
-	var noise_texture = LGraphTexture.getNoiseTexture();
-
-	this._tex.drawTo(function() {
-		gl.disable( gl.DEPTH_TEST );
-		gl.disable( gl.CULL_FACE );
-		gl.disable( gl.BLEND );
-
-		if(!light.enabled)
-			tex.toViewport();
-		else
-		{
-			tex.bind(0);
-			depth.bind(1);
-			shadowmap.bind(2);
-			noise_texture.bind(3);
-			var mesh = GL.Mesh.getScreenQuad();
-			shader.uniforms( light_uniforms );
-			shader.uniforms( uniforms ).draw( mesh );
-		}
-	});
-
-	this.setOutputData( 0, this._tex );
-}
+LGraphVolumetricLight.desc = "Scatter a spot or directional light through the visible depth using its shadow map.";
 
 LGraphVolumetricLight.prototype.onGetInputs = function()
 {
-	return [["enabled","boolean"]];
+	return [["enabled", "boolean"], ["intensity", "number"], ["attenuation", "number"]];
+};
+
+LGraphVolumetricLight.prototype.onExecute = function()
+{
+	if (!this.isOutputConnected(0)) return;
+	var color = this.getInputData(0) || GL.Texture.getBlackTexture();
+	var depth = this.getInputData(1);
+	var camera = this.getInputData(2) || LS.Renderer.getCurrentCamera();
+	var light = this.getInputData(3);
+	var spot = light && light.type === LS.Light.SPOT;
+	var shadow = light && light._shadowmap;
+	var map = shadow && shadow._texture;
+	var intensity = this.getInputOrProperty("intensity");
+	var attenuation = this.getInputOrProperty("attenuation");
+	var precision = this.properties.precision;
+
+	if (!this.getInputOrProperty("enabled") || precision === LGraphTexture.PASS_THROUGH ||
+		!depth || !depth.width || !depth.height || !camera || !map || !light.enabled ||
+		(!spot && light.type !== LS.Light.DIRECTIONAL) || !(intensity > 0) || !(light.intensity > 0) ||
+		!mat4.invert(this._inverse_camera, camera.getViewProjectionMatrix())) {
+		this.setOutputData(0, color);
+		return;
+	}
+
+	var type = precision === LGraphTexture.HIGH ? gl.HIGH_PRECISION_FORMAT :
+		precision === LGraphTexture.DEFAULT ? color.type : gl.UNSIGNED_BYTE;
+	if (!this._tex || this._tex.width !== depth.width || this._tex.height !== depth.height || this._tex.type !== type) {
+		if (this._tex) this._tex.delete();
+		this._tex = new GL.Texture(depth.width, depth.height, {type: type, format: gl.RGBA, filter: gl.LINEAR});
+	}
+
+	var packed = map.format === gl.RGBA;
+	var shaders = LGraphVolumetricLight._shaders || (LGraphVolumetricLight._shaders = {});
+	var shader = shaders[packed] || (shaders[packed] = new GL.Shader(GL.Shader.SCREEN_VERTEX_SHADER,
+		LGraphVolumetricLight.pixel_shader, packed ? {SHADOW_PACKED: ""} : {}));
+	var outer = Math.cos(light.angle_end * DEG2RAD * 0.5);
+	var inner = Math.max(outer + 0.00001, Math.cos(light.angle * DEG2RAD * 0.5));
+	light.getPosition(this._light_position);
+	vec3.normalize(this._to_light, vec3.subtract(this._to_light, this._light_position, light.getTarget()));
+	vec3.scale(this._light_color, light.color, light.intensity);
+	var uniforms = {
+		u_color: 0, u_depth: 1, u_shadow: 2,
+		u_inverse_camera: this._inverse_camera, u_light_projection: light._light_matrix,
+		u_camera_planes: [camera.near, camera.far], u_cone: [outer, inner],
+		u_light_position: this._light_position, u_to_light: this._to_light, u_light_color: this._light_color,
+		u_intensity: intensity, u_attenuation: attenuation > 0 ? attenuation : 2, u_bias: shadow.bias,
+		u_camera_reversed: 0, u_depth_reversed: depth.depthReversed ? 1 : 0,
+		u_log_depth: depth.depthLogarithmic ? 1 : 0, u_shadow_reversed: 0, u_spot: spot ? 1 : 0
+	};
+	var states = [gl.DEPTH_TEST, gl.CULL_FACE, gl.BLEND];
+	var previous = states.map(function(state) { return gl.isEnabled(state); });
+	try {
+		this._tex.drawTo(function() {
+			states.forEach(function(state) { gl.disable(state); });
+			color.bind(0);
+			depth.bind(1);
+			map.bind(2);
+			shader.uniforms(uniforms).draw(GL.Mesh.getScreenQuad());
+		});
+	} finally {
+		states.forEach(function(state, i) { if (previous[i]) gl.enable(state); else gl.disable(state); });
+	}
+	this.setOutputData(0, this._tex);
+};
+
+LGraphVolumetricLight.prototype.onStop = function()
+{
+	if (this._tex) this._tex.delete();
+	this._tex = null;
+	this.setOutputData(0, null);
+};
+LGraphVolumetricLight.prototype.onRemoved = LGraphVolumetricLight.prototype.onStop;
+
+LGraphVolumetricLight.pixel_shader = `precision highp float;
+varying vec2 v_coord;
+uniform sampler2D u_color, u_depth;
+#ifdef SHADOW_COMPARE
+uniform highp sampler2DShadow u_shadow;
+#else
+uniform sampler2D u_shadow;
+#endif
+uniform mat4 u_inverse_camera, u_light_projection;
+uniform vec2 u_camera_planes, u_cone;
+uniform vec3 u_light_position, u_to_light, u_light_color;
+uniform float u_intensity, u_attenuation, u_bias;
+uniform bool u_camera_reversed, u_depth_reversed, u_log_depth, u_shadow_reversed, u_spot;
+
+float visibility(vec3 point) {
+    vec4 projected = u_light_projection * vec4(point, 1.0);
+    if (projected.w <= 0.0) return 0.0;
+    vec3 clip = projected.xyz / projected.w;
+    vec2 uv = clip.xy * 0.5 + 0.5;
+    float depth = u_shadow_reversed ? clip.z : clip.z * 0.5 + 0.5;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) || depth < 0.0 || depth > 1.0)
+        return 0.0;
+    depth += u_shadow_reversed ? u_bias : -u_bias;
+    #ifdef SHADOW_COMPARE
+    return texture(u_shadow, vec3(uv, depth));
+    #else
+    vec4 sampleDepth = texture2D(u_shadow, uv);
+    #ifdef SHADOW_PACKED
+    float stored = dot(sampleDepth, vec4(1.0 / 16777216.0, 1.0 / 65536.0, 1.0 / 256.0, 1.0));
+    #else
+    float stored = sampleDepth.r;
+    #endif
+    return step(0.0, u_shadow_reversed ? depth - stored : stored - depth);
+    #endif
 }
 
-/* from http://www.alexandre-pestana.com/volumetric-lights/
-// Mie scaterring approximated with Henyey-Greenstein phase function.
+float scattering(float cosine) {
+    const float g = 0.5;
+    return (1.0 - g * g) / (12.5663706 * pow(1.0 + g * g - 2.0 * g * cosine, 1.5));
+}
 
-accumFog += ComputeScattering(dot(rayDirection, sunDirection)).xxx * g_SunColor;
-*/
-
-LGraphVolumetricLight.pixel_shader = "precision highp float;\n\
-		\n\
-		uniform sampler2D u_color_texture;\n\
-		uniform sampler2D u_depth_texture;\n\
-		uniform sampler2D u_shadow_texture;\n\
-		uniform sampler2D u_noise_texture;\n\
-		varying vec2 v_coord;\n\
-		uniform mat4 u_inv_vp;\n\
-		uniform mat4 u_light_viewprojection_matrix;\n\
-		uniform vec2 u_camera_planes;\n\
-		uniform vec4 u_shadow_params;\n\
-		uniform vec4 u_light_info;\n\
-		uniform vec3 u_light_front;\n\
-		uniform vec3 u_light_color;\n\
-		uniform mat4 u_light_matrix;\n\
-		uniform float u_intensity;\n\
-		uniform float u_attenuation;\n\
-		uniform vec2 u_rand;\n\
-		const float G_SCATTERING = 0.5;\n\
-		const float PI = 3.14159265358979323846;\n\
-		float ComputeScattering(float lightDotView)\n\
-		{\n\
-			float result = 1.0 - G_SCATTERING * G_SCATTERING;\n\
-			result /= (4.0 * PI * pow(1.0 + G_SCATTERING * G_SCATTERING - (2.0 * G_SCATTERING) * lightDotView, 1.5));\n\
-			return result;\n\
-		}\n\
-		#define SAMPLES 64\n\
-		\n\
-		void main() {\n\
-			vec2 uv = v_coord;\n\
-			vec4 color = texture2D(u_color_texture, uv);\n\
-			float depth = texture2D(u_depth_texture, uv).x;\n\
-			float zNear = u_camera_planes.x;\n\
-			float zFar = u_camera_planes.y;\n\
-			depth = depth * 2.0 - 1.0;\n\
-			float z = zNear * (depth + 1.0) / (zFar + zNear - depth * (zFar - zNear));\n\
-			vec4 screenpos = vec4( uv * 2.0 - vec2(1.0), depth, 1.0 );\n\
-			vec4 farpos = u_inv_vp * screenpos;\n\
-			farpos /= farpos.w;\n\
-			screenpos.z = 0.0;\n\
-			vec4 nearpos = u_inv_vp * screenpos;\n\
-			nearpos.xyz /= nearpos.w;\n\
-			vec3 rayDir = (farpos.xyz - nearpos.xyz) / float(SAMPLES);\n\
-			float weight = length(rayDir);\n\
-			vec4 current_pos = vec4( nearpos.xyz, 1.0 );\n\
-			current_pos.xyz += rayDir * texture2D(u_noise_texture, uv * 2.0 + u_rand ).x;\n\
-			float brightness = 0.0;\n\
-			float bias = u_shadow_params.y;\n\
-			float accum = ComputeScattering( dot( normalize(rayDir), -u_light_front));\n\
-			for(int i = 0; i < SAMPLES; ++i)\n\
-			{\n\
-				vec4 light_uv = u_light_matrix * current_pos;\n\
-				light_uv.xy /= light_uv.w;\n\
-				light_uv.xy = light_uv.xy * 0.5 + vec2(0.5);\n\
-				float shadow_depth = texture2D( u_shadow_texture, light_uv.xy ).x;\n\
-				if (((light_uv.z - bias) / light_uv.w * 0.5 + 0.5) < shadow_depth )\n\
-					brightness += accum * weight;\n\
-				current_pos.xyz += rayDir;\n\
-			}\n\
-			//color.xyz += u_intensity * u_light_color * brightness / float(SAMPLES);\n\
-			color.xyz = mix(color.xyz, u_light_color, clamp( pow(u_intensity * brightness / float(SAMPLES), u_attenuation),0.0,1.0));\n\
-			gl_FragColor = color;\n\
-		}\n\
-		";
+void main() {
+    vec4 color = texture2D(u_color, v_coord);
+    float depth = texture2D(u_depth, v_coord).r;
+    if (u_depth_reversed) depth = 1.0 - depth;
+    if (u_log_depth) {
+        float nearPlane = u_camera_planes.x;
+        float farPlane = u_camera_planes.y;
+        float distance = max(nearPlane, exp2(depth * log2(farPlane + 1.0)) - 1.0);
+        depth = farPlane * (distance - nearPlane) / (distance * (farPlane - nearPlane));
+    }
+    vec2 xy = v_coord * 2.0 - 1.0;
+    vec4 nearPoint = u_inverse_camera * vec4(xy, u_camera_reversed ? 1.0 : -1.0, 1.0);
+    vec4 farPoint = u_inverse_camera * vec4(xy, u_camera_reversed ? 1.0 - depth : depth * 2.0 - 1.0, 1.0);
+    vec3 start = nearPoint.xyz / nearPoint.w;
+    vec3 delta = farPoint.xyz / farPoint.w - start;
+    float distance = length(delta);
+    if (distance <= 0.00001) {
+        gl_FragColor = color;
+        return;
+    }
+    vec3 ray = delta / distance;
+    const int samples = 64;
+    vec3 stride = delta / float(samples);
+    vec3 samplePoint = start + stride * 0.5;
+    float brightness = 0.0;
+    for (int i = 0; i < samples; ++i) {
+        vec3 toLight = u_spot ? normalize(u_light_position - samplePoint) : u_to_light;
+        float cone = u_spot ? smoothstep(u_cone.x, u_cone.y, dot(toLight, u_to_light)) : 1.0;
+        brightness += cone * visibility(samplePoint) * scattering(dot(ray, toLight));
+        samplePoint += stride;
+    }
+    float weight = clamp(pow(max(0.0, u_intensity * brightness * distance / 4096.0), u_attenuation), 0.0, 1.0);
+    gl_FragColor = vec4(mix(color.rgb, u_light_color, weight), color.a);
+}
+`;
 
 LiteGraph.registerNodeType("texture/volumetric_light", LGraphVolumetricLight );
 
@@ -23086,36 +23274,32 @@ if( LiteGraph.Nodes.LGraphTextureCanvas2D )
 		height: { type: "Number", precision: 0, step: 1 }
 	};
 
-	LGraphTextureCanvas2DFromScript.prototype.onPropertyChanged = function(	name, value ) {
-		var that = this;
-		if (name == "filename" && LiteGraph.allow_scripts) {
-			this._func = null;
-			if(!value)
-				return;
-			LS.ResourcesManager.load( value, function(script_resource){
-				that.compileCode(script_resource.data);
-				that._code_version = script_resource._version || 0;
-			});
-		}
-	}
+	LGraphTextureCanvas2DFromScript.prototype.onPropertyChanged = function(name) {
+		if (name === "filename") this._requestedFile = this._func = this._compiledCode = null;
+	};
 
 	LGraphTextureCanvas2DFromScript.prototype.onExecute = function() {
-
-		if (!this.isOutputConnected(0))
+		if (!this.isOutputConnected(0)) return;
+		if (!LiteGraph.allow_scripts) {
+			this._func = this._compiledCode = null;
+			this.setOutputData(0, null);
 			return;
-
-		var script_resource = LS.ResourcesManager.getResource( this.properties.filename );
-		if( script_resource && script_resource._version != this._code_version )
-		{
-			this.compileCode( script_resource.data );
-			this._code_version = script_resource._version || 0;
 		}
-
-		var func = this._func;
-		if (!func)
+		var filename = this.properties.filename;
+		var resource = filename ? LS.ResourcesManager.getResource(filename) : null;
+		if (!resource && filename && filename !== this._requestedFile) {
+			this._requestedFile = filename;
+			LS.ResourcesManager.load(filename);
+		}
+		if (!resource || typeof resource.data !== "string") {
+			this._func = this._compiledCode = null;
+			this.setOutputData(0, null);
 			return;
-		this.executeDraw( func );
-	}
+		}
+		if (resource.data !== this._compiledCode) this.compileCode(resource.data);
+		if (this._func) this.executeDraw(this._func);
+		else this.setOutputData(0, null);
+	};
 
 	LGraphTextureCanvas2DFromScript.prototype.getResources = function(res)
 	{
@@ -23123,8 +23307,6 @@ if( LiteGraph.Nodes.LGraphTextureCanvas2D )
 			res[this.properties.filename] = true;
 	}
 
-
-	LGraphTextureCanvas2DFromScript.prototype.compileCode = LiteGraph.Nodes.LGraphTextureCanvas2D.prototype.compileCode;
 
 	LGraphTextureCanvas2DFromScript.prototype.compileCode = LiteGraph.Nodes.LGraphTextureCanvas2D.prototype.compileCode;
 	LGraphTextureCanvas2DFromScript.prototype.executeDraw = LiteGraph.Nodes.LGraphTextureCanvas2D.prototype.executeDraw;
@@ -23173,117 +23355,117 @@ LGraphReprojectDepth.prototype.onExecute = function()
 {
 	var color = this.getInputData(0);
 	var depth = this.getInputData(1);
-	var camera = this.getInputData(2);
-
-	if( !depth || !camera || camera.constructor !== LS.Camera )
-		return;
-
+	var viewer = LS.Renderer.getCurrentCamera();
+	var camera = this.getInputData(2) || viewer;
 	var enabled = this.getInputOrProperty("enabled");
-	if(!enabled)
-		return;
+	if (!depth || !depth.width || !depth.height || !viewer || !camera || !camera.getViewProjectionMatrix ||
+		!enabled || !(LS.Renderer._current_layers_filter & this.properties.layers)) return;
 
-	var no_color = false;
-	if(!color)
-	{
-		color = GL.Texture.getWhiteTexture();
-		no_color = true;
+	viewer.getViewProjectionMatrix(this._viewprojection_matrix);
+	var triangles = Boolean(this.properties.triangles);
+	if (!this._mesh || this._width !== depth.width || this._height !== depth.height || this._triangles !== triangles) {
+		if (this._mesh) this._mesh.delete();
+		var vertices = new Float32Array(depth.width * depth.height * 3);
+		for (var y = 0; y < depth.height; y++) {
+			for (var x = 0; x < depth.width; x++) {
+				var i = (y * depth.width + x) * 3;
+				vertices[i] = x / depth.width;
+				vertices[i + 1] = y / depth.height;
+			}
+		}
+		var data = {vertices: vertices};
+		if (triangles) {
+			var Indices = depth.width * depth.height <= 65536 ? Uint16Array : Uint32Array;
+			var indices = new Indices((depth.width - 1) * (depth.height - 1) * 6);
+			var index = 0;
+			for (var y = 0; y < depth.height - 1; y++) {
+				for (var x = 0; x < depth.width - 1; x++) {
+					var i = y * depth.width + x;
+					indices.set([i, i + 1, i + depth.width, i + 1, i + depth.width + 1, i + depth.width], index);
+					index += 6;
+				}
+			}
+			data.triangles = indices;
+		}
+		this._mesh = GL.Mesh.load(data);
+		this._width = depth.width;
+		this._height = depth.height;
+		this._triangles = triangles;
 	}
 
-	if(!LiteGraph.LGraphRender.onRequestCameraMatrices)
-	{
-		console.warn("cannot render geometry, LiteGraph.onRequestCameraMatrices is null, remember to fill this with a callback(view_matrix, projection_matrix,viewprojection_matrix) to use 3D rendering from the graph");
-		return;
+	if (!LGraphReprojectDepth._shader) {
+		LGraphReprojectDepth._shader = new GL.Shader(LGraphReprojectDepth.vertex_shader, LGraphReprojectDepth.pixel_shader);
 	}
-
-	LiteGraph.LGraphRender.onRequestCameraMatrices( this._view_matrix, this._projection_matrix,this._viewprojection_matrix );
-	//var current_camera = LS.Renderer.getCurrentCamera();
-	if(!(LS.Renderer._current_layers_filter & this.properties.layers ))
-		return;
-
-	var mesh = this._mesh;
-	if(!mesh)
-		mesh = this._mesh = GL.Mesh.plane({detailX: depth.width, detailY: depth.height});
-	var shader = null;
-	if(!LGraphReprojectDepth._shader)
-		LGraphReprojectDepth._shader = new GL.Shader( LGraphReprojectDepth.vertex_shader, LGraphReprojectDepth.pixel_shader );
-	shader = LGraphReprojectDepth._shader;
 	var uniforms = this._uniforms;
-	uniforms.u_point_size = this.properties.pointSize;
+	if (!mat4.invert(uniforms.u_depth_ivp, camera.getViewProjectionMatrix())) return;
+	uniforms.u_point_size = Math.max(1, this.properties.pointSize);
 	uniforms.u_depth_offset = this.properties.offset;
 	uniforms.u_is_linear = this.properties.depth_is_linear ? 1 : 0;
-	uniforms.u_use_depth_as_color = no_color ? 1 : 0;
-	uniforms.u_near_far.set(depth.near_far_planes ? depth.near_far_planes : [0,1]);
+	uniforms.u_use_depth_as_color = color ? 0 : 1;
+	uniforms.u_near_far.set([camera.near, camera.far]);
+	uniforms.u_orthographic = camera.type !== LS.Camera.PERSPECTIVE ? 1 : 0;
 	uniforms.u_factor = this.getInputOrProperty("factor");
+	uniforms.u_ires.set(this.properties.skip_center ? [0, 0] : [1 / depth.width, 1 / depth.height]);
+	color = color || GL.Texture.getWhiteTexture();
 
-	if(this.properties.skip_center)
-		uniforms.u_ires.set([0,0]);
-	else
-		uniforms.u_ires.set([1/depth.width,1/depth.height]);
-	mat4.invert( uniforms.u_depth_ivp, camera._viewprojection_matrix );
-	gl.enable( gl.DEPTH_TEST );
-	gl.disable( gl.BLEND );
+	var tests = [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE];
+	var state = tests.map(function(test) { return gl.isEnabled(test); });
+	var filter = this.properties.skip_center ? gl.LINEAR : gl.NEAREST;
 	color.bind(0);
-	gl.texParameteri( color.texture_type, gl.TEXTURE_MAG_FILTER, this.properties.skip_center ? gl.LINEAR : gl.NEAREST );
+	var oldColor = gl.getTexParameter(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER);
 	depth.bind(1);
-	gl.texParameteri( depth.texture_type, gl.TEXTURE_MAG_FILTER, this.properties.skip_center ? gl.LINEAR : gl.NEAREST );
-	shader.uniforms( uniforms ).draw( mesh, this.properties.triangles ? gl.TRIANGLES : gl.POINTS );
+	var oldDepth = gl.getTexParameter(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER);
+	try {
+		gl.enable(gl.DEPTH_TEST);
+		gl.disable(gl.BLEND);
+		gl.disable(gl.CULL_FACE);
+		color.bind(0);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+		depth.bind(1);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+		LGraphReprojectDepth._shader.uniforms(uniforms).draw(this._mesh, triangles ? gl.TRIANGLES : gl.POINTS);
+	} finally {
+		color.bind(0);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, oldColor);
+		depth.bind(1);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, oldDepth);
+		tests.forEach(function(test, i) { if (state[i]) gl.enable(test); else gl.disable(test); });
+	}
+};
+
+LGraphReprojectDepth.prototype.onStop = function()
+{
+	if (this._mesh) this._mesh.delete();
+	this._mesh = null;
+};
+LGraphReprojectDepth.prototype.onRemoved = LGraphReprojectDepth.prototype.onStop;
+
+LGraphReprojectDepth.vertex_shader = `
+precision highp float;
+attribute vec3 a_vertex;
+uniform sampler2D u_color_texture, u_depth_texture;
+uniform mat4 u_depth_ivp, u_vp;
+uniform vec2 u_ires, u_near_far;
+uniform float u_depth_offset, u_point_size, u_factor;
+uniform int u_is_linear, u_use_depth_as_color, u_orthographic;
+varying vec4 color;
+void main() {
+	vec2 uv = a_vertex.xy + u_ires * 0.5;
+	float depth = clamp(texture2D(u_depth_texture, uv).r * u_factor, 0.0, 1.0);
+	if (u_is_linear == 1 && u_orthographic == 0) {
+		float nearPlane = u_near_far.x;
+		float farPlane = u_near_far.y;
+		float distance = mix(nearPlane, farPlane, depth);
+		depth = farPlane * (distance - nearPlane) / (distance * (farPlane - nearPlane));
+	}
+	color = u_use_depth_as_color == 1 ? vec4(vec3(depth), 1.0) : texture2D(u_color_texture, uv);
+	float clipDepth = depth * 2.0 - 1.0 + u_depth_offset;
+	gl_Position = u_vp * u_depth_ivp * vec4(uv * 2.0 - 1.0, clipDepth, 1.0);
+	gl_PointSize = u_point_size;
 }
+`;
 
-
-LGraphReprojectDepth.vertex_shader = "\n\
-	\n\
-	precision highp float;\n\
-	attribute vec3 a_vertex;\n\
-	attribute vec2 a_coord;\n\
-	uniform sampler2D u_color_texture;\n\
-	uniform sampler2D u_depth_texture;\n\
-	uniform mat4 u_depth_ivp;\n\
-	uniform mat4 u_vp;\n\
-	uniform vec2 u_ires;\n\
-	uniform float u_depth_offset;\n\
-	uniform float u_point_size;\n\
-	uniform float u_factor;\n\
-	uniform vec2 u_near_far;\n\
-	uniform int u_is_linear;\n\
-	uniform int u_use_depth_as_color;\n\
-	varying vec4 color;\n\
-	\n\
-	void main() {\n\
-		vec2 uv = a_coord + u_ires * 0.5;\n\
-		float depth = texture2D( u_depth_texture, uv ).x * u_factor;\n\
-		if(u_is_linear == 1)\n\
-		{\n\
-			//must delinearize, doesnt work...\n\
-			//lz = u_near_far.x * (depth + 1.0) / (u_near_far.y + u_near_far.x - depth * (u_near_far.y - u_near_far.x));\n\
-			//depth = depth * 0.5 + 0.5;\n\
-			//depth = depth * 2.0 - 1.0;\n\
-			depth = ((u_near_far.x + u_near_far.y) * depth + u_near_far.x) / (1.0 + u_near_far.y - u_near_far.x);\n\
-			//depth = depth * 0.5 + 0.5;\n\
-			//depth = depth * 2.0 - 1.0;\n\
-		}\n\
-		else\n\
-			depth = depth * 2.0 - 1.0;\n\
-		if(u_use_depth_as_color == 1)\n\
-			color = vec4( depth * 0.5 + 0.5);\n\
-		else\n\
-			color = texture2D( u_color_texture, uv );\n\
-		vec4 pos2d = vec4( uv*2.0-vec2(1.0),depth + u_depth_offset,1.0);\n\
-		vec4 pos3d = u_depth_ivp * pos2d;\n\
-		//if(u_must_linearize == 0)\n\
-		//	pos3d /= pos3d.w;\n\
-		gl_Position = u_vp * pos3d;\n\
-		gl_PointSize = u_point_size;\n\
-	}\n\
-";
-
-LGraphReprojectDepth.pixel_shader = "\n\
-precision mediump float;\n\
-varying vec4 color;\n\
-void main()\n\
-{\n\
-	gl_FragColor = color;\n\
-}\n\
-";
+LGraphReprojectDepth.pixel_shader = "precision highp float; varying vec4 color; void main() { gl_FragColor = color; }";
 
 LiteGraph.registerNodeType("texture/reproj.depth", LGraphReprojectDepth );
 
@@ -23292,239 +23474,128 @@ LiteGraph.registerNodeType("texture/reproj.depth", LGraphReprojectDepth );
 
 function LGraphSSAO()
 {
-	this.addInput("depth","Texture");
-	this.addInput("camera","Camera");
-	this.addOutput("out","Texture");
+	this.addInput("depth", "Texture");
+	this.addInput("camera", "Camera");
+	this.addOutput("out", "Texture");
 	this.properties = { enabled: true, intensity: 1, radius: 5, precision: LGraphTexture.DEFAULT };
-
-	this._uniforms = { 
-		tDepth:0,
-		samples: 64,
-		u_resolution: vec2.create(),
-		radius: 5,
-		zNear: 0.1,
-		zFar: 1000
-	};
 }
 
 LGraphSSAO.widgets_info = {
-	"precision": { widget:"combo", values: litegraph_texture_found ? LGraphTexture.MODE_VALUES : [] }
+	precision: { widget: "combo", values: litegraph_texture_found ? LGraphTexture.MODE_VALUES : [] },
+	intensity: { min: 0 }, radius: { min: 0 }
 };
 
 LGraphSSAO.title = "SSAO";
-LGraphSSAO.desc = "Screen Space Ambient Occlusion";
+LGraphSSAO.desc = "Produce a screen-space ambient occlusion mask from a camera depth texture.";
+
+LGraphSSAO.prototype.onGetInputs = function()
+{
+	return [["enabled", "boolean"], ["intensity", "number"], ["radius", "number"]];
+};
 
 LGraphSSAO.prototype.onExecute = function()
 {
+	if (!this.isOutputConnected(0)) return;
 	var depth = this.getInputData(0);
-	var camera = this.getInputData(1);
-
-	if( !this.isOutputConnected(0) || !depth || !camera)
-		return; //saves work
-
-	var enabled = this.getInputData(2);
-	if(enabled != null)
-		this.properties.enabled = Boolean( enabled );
-
-	if(this.properties.precision === LGraphTexture.PASS_THROUGH || this.properties.enabled === false )
-	{
-		this.setOutputData(0, GL.Texture.getWhiteTexture() );
+	var camera = this.getInputData(1) || LS.Renderer.getCurrentCamera();
+	var enabled = this.getInputOrProperty("enabled");
+	var intensity = this.getInputOrProperty("intensity");
+	var radius = this.getInputOrProperty("radius");
+	var precision = this.properties.precision;
+	if (!depth || !depth.width || !depth.height || !camera || !enabled ||
+		precision === LGraphTexture.PASS_THROUGH || !(intensity > 0) || !(radius > 0)) {
+		this.setOutputData(0, GL.Texture.getWhiteTexture());
 		return;
 	}
 
-	var width = depth.width;
-	var height = depth.height;
-	var type = this.precision === LGraphTexture.LOW ? gl.UNSIGNED_BYTE : gl.HIGH_PRECISION_FORMAT;
-	if (this.precision === LGraphTexture.DEFAULT)
-		type = gl.UNSIGNED_BYTE;
-	if(!this._tex || this._tex.width != width || this._tex.height != height || this._tex.type != type )
-		this._tex = new GL.Texture( width, height, { type: type, format: gl.RGBA, filter: gl.LINEAR });
+	var type = gl.UNSIGNED_BYTE;
+	if (precision === LGraphTexture.HIGH)
+		type = gl.HIGH_PRECISION_FORMAT;
+	else if (precision === LGraphTexture.DEFAULT && depth.format === gl.RGBA)
+		type = depth.type;
+	if (!this._tex || this._tex.width !== depth.width || this._tex.height !== depth.height || this._tex.type !== type) {
+		if (this._tex) this._tex.delete();
+		this._tex = new GL.Texture(depth.width, depth.height, {type: type, format: gl.RGBA, filter: gl.LINEAR});
+	}
+	if (!LGraphSSAO._shader)
+		LGraphSSAO._shader = new GL.Shader(GL.Shader.SCREEN_VERTEX_SHADER, LGraphSSAO.pixel_shader);
 
-	var shader = null;
-	if(!LGraphSSAO._shader)
-		LGraphSSAO._shader = new GL.Shader( GL.Shader.SCREEN_VERTEX_SHADER, LGraphSSAO.pixel_shader );
-	shader = LGraphSSAO._shader;
+	var states = [gl.DEPTH_TEST, gl.CULL_FACE, gl.BLEND];
+	var previous = states.map(function(state) { return gl.isEnabled(state); });
+	var uniforms = {
+		tDepth: 0, u_resolution: [depth.width, depth.height], u_planes: [camera.near, camera.far],
+		u_radius: radius, u_strength: intensity, u_orthographic: camera.type !== LS.Camera.PERSPECTIVE ? 1 : 0,
+		u_reverse_depth: depth.depthReversed ? 1 : 0, u_log_depth: depth.depthLogarithmic ? 1 : 0
+	};
+	try {
+		this._tex.drawTo(function() {
+			states.forEach(function(state) { gl.disable(state); });
+			depth.bind(0);
+			LGraphSSAO._shader.uniforms(uniforms).draw(GL.Mesh.getScreenQuad());
+		});
+	} finally {
+		states.forEach(function(state, i) { if (previous[i]) gl.enable(state); else gl.disable(state); });
+	}
+	this.setOutputData(0, this._tex);
+};
 
-	var intensity = this.properties.intensity;
+LGraphSSAO.prototype.onStop = function()
+{
+	if (this._tex) this._tex.delete();
+	this._tex = null;
+	this.setOutputData(0, null);
+};
+LGraphSSAO.prototype.onRemoved = LGraphSSAO.prototype.onStop;
 
-	var uniforms = this._uniforms;
-	uniforms.u_resolution.set([width,height]);
-	uniforms.zNear = camera.near;
-	uniforms.zFar = camera.far;
-	uniforms.radius = this.properties.radius;
-	uniforms.strength = intensity;
+// Spiral depth kernel from LiteScene's Wagner-derived SSAO.
+LGraphSSAO.pixel_shader = `precision highp float;
+varying vec2 v_coord;
+uniform sampler2D tDepth;
+uniform vec2 u_resolution;
+uniform vec2 u_planes;
+uniform float u_radius;
+uniform float u_strength;
+uniform bool u_orthographic;
+uniform bool u_reverse_depth;
+uniform bool u_log_depth;
 
-	this._tex.drawTo(function() {
-		gl.disable( gl.DEPTH_TEST );
-		gl.disable( gl.CULL_FACE );
-		gl.disable( gl.BLEND );
-		depth.bind(0);
-		var mesh = GL.Mesh.getScreenQuad();
-		shader.uniforms( uniforms ).draw( mesh );
-	});
-
-	this.setOutputData( 0, this._tex );
+float readDepth(vec2 uv) {
+    vec2 margin = 0.5 / u_resolution;
+    float depth = texture2D(tDepth, clamp(uv, margin, 1.0 - margin)).r;
+    if (u_reverse_depth) depth = 1.0 - depth;
+    if (u_orthographic) return mix(u_planes.x / u_planes.y, 1.0, depth);
+    if (u_log_depth) return (exp2(depth * log2(u_planes.y + 1.0)) - 1.0) / u_planes.y;
+    return u_planes.x / (u_planes.y - depth * (u_planes.y - u_planes.x));
 }
 
-//from https://github.com/spite/Wagner/blob/master/fragment-shaders/ssao-simple-fs.glsl
-LGraphSSAO.pixel_shader = "\n\
-precision mediump float;\n\
-varying vec2 v_coord;\n\
-uniform sampler2D tDepth;\n\
-uniform vec2 u_resolution;\n\
-uniform float zNear;\n\
-uniform float zFar;\n\
-uniform float strength;\n\
-#define PI    3.14159265\n\
-\n\
-float width; //texture width\n\
-float height; //texture height\n\
-\n\
-vec2 texCoord;\n\
-\n\
-//general stuff\n\
-\n\
-//user variables\n\
-uniform int samples; //ao sample count //64.0\n\
-uniform float radius; //ao radius //5.0\n\
-\n\
-float aoclamp = 0.125; //depth clamp - reduces haloing at screen edges\n\
-bool noise = true; //use noise instead of pattern for sample dithering\n\
-float noiseamount = 0.0002; //dithering amount\n\
-\n\
-float diffarea = 0.3; //self-shadowing reduction\n\
-float gdisplace = 0.4; //gauss bell center //0.4\n\
-\n\
-bool mist = false; //use mist?\n\
-float miststart = 0.0; //mist start\n\
-float mistend = zFar; //mist end\n\
-bool onlyAO = false; //use only ambient occlusion pass?\n\
-float lumInfluence = 0.7; //how much luminance affects occlusion\n\
-\n\
-vec2 rand(vec2 coord) //generating noise/pattern texture for dithering\n\
-{\n\
-  float noiseX = ((fract(1.0-coord.s*(width/2.0))*0.25)+(fract(coord.t*(height/2.0))*0.75))*2.0-1.0;\n\
-  float noiseY = ((fract(1.0-coord.s*(width/2.0))*0.75)+(fract(coord.t*(height/2.0))*0.25))*2.0-1.0;\n\
-  if (noise)\n\
-  {\n\
-    noiseX = clamp(fract(sin(dot(coord ,vec2(12.9898,78.233))) * 43758.5453),0.0,1.0)*2.0-1.0;\n\
-    noiseY = clamp(fract(sin(dot(coord ,vec2(12.9898,78.233)*2.0)) * 43758.5453),0.0,1.0)*2.0-1.0;\n\
-  }\n\
-  return vec2(noiseX,noiseY)*noiseamount;\n\
-}\n\
-\n\
-float doMist()\n\
-{\n\
-  float zdepth = texture2D(tDepth,texCoord.xy).x;\n\
-  float depth = -zFar * zNear / (zdepth * (zFar - zNear) - zFar);\n\
-  return clamp((depth-miststart)/mistend,0.0,1.0);\n\
-}\n\
-\n\
-float readDepth(vec2 coord)\n\
-{\n\
-  if (v_coord.x<0.0||v_coord.y<0.0) return 1.0;\n\
-  else {\n\
-    float z_b = texture2D(tDepth, coord ).x;\n\
-    float z_n = 2.0 * z_b - 1.0;\n\
-    return (2.0 * zNear) / (zFar + zNear - z_n * (zFar-zNear));\n\
-  }\n\
-}\n\
-\n\
-int compareDepthsFar(float depth1, float depth2) {\n\
-  float garea = 2.0; //gauss bell width\n\
-  float diff = (depth1 - depth2)*100.0; //depth difference (0-100)\n\
-  //reduce left bell width to avoid self-shadowing\n\
-  return diff<gdisplace ? 0 : 1;\n\
-}\n\
-\n\
-float compareDepths(float depth1, float depth2)\n\
-{\n\
-  float garea = 2.0; //gauss bell width\n\
-  float diff = (depth1 - depth2)*100.0; //depth difference (0-100)\n\
-  //reduce left bell width to avoid self-shadowing\n\
-  if (diff<gdisplace)\n\
-  {\n\
-    garea = diffarea;\n\
-  }\n\
-	\n\
-  float gauss = pow(2.7182,-2.0*(diff-gdisplace)*(diff-gdisplace)/(garea*garea));\n\
-  return gauss;\n\
-}\n\
-\n\
-float calAO(float depth,float dw, float dh)\n\
-{\n\
-  float dd = (1.0-depth)*radius;\n\
-\n\
-  float temp = 0.0;\n\
-  float temp2 = 0.0;\n\
-  float coordw = v_coord.x + dw*dd;\n\
-  float coordh = v_coord.y + dh*dd;\n\
-  float coordw2 = v_coord.x - dw*dd;\n\
-  float coordh2 = v_coord.y - dh*dd;\n\
-\n\
-  vec2 coord = vec2(coordw , coordh);\n\
-  vec2 coord2 = vec2(coordw2, coordh2);\n\
-\n\
-  float cd = readDepth(coord);\n\
-  int far = compareDepthsFar(depth, cd);\n\
-  temp = compareDepths(depth, cd);\n\
-  //DEPTH EXTRAPOLATION:\n\
-  if (far > 0)\n\
-  {\n\
-    temp2 = compareDepths(readDepth(coord2),depth);\n\
-    temp += (1.0-temp)*temp2;\n\
-  }\n\
-\n\
-  return temp;\n\
-}\n\
-\n\
-void main(void)\n\
-{\n\
-	width = u_resolution.x; //texture width\n\
-	height = u_resolution.y; //texture height\n\
-	texCoord = v_coord;\n\
-	vec2 noise = rand(texCoord);\n\
-	float depth = readDepth(texCoord);\n\
-	\n\
-	float w = (1.0 / width)/clamp(depth,aoclamp,1.0)+(noise.x*(1.0-noise.x));\n\
-	float h = (1.0 / height)/clamp(depth,aoclamp,1.0)+(noise.y*(1.0-noise.y));\n\
-	\n\
-	float pw = 0.0;\n\
-	float ph = 0.0;\n\
-	\n\
-	float ao = 0.0;\n\
-	\n\
-	float dl = PI * (3.0 - sqrt(5.0));\n\
-	float dz = 1.0 / float(samples);\n\
-	float l = 0.0;\n\
-	float z = 1.0 - dz/2.0;\n\
-	\n\
-	for (int i = 0; i < 64; i++)\n\
-	{\n\
-		if (i > samples) break;\n\
-		float r = sqrt(1.0 - z);\n\
-		\n\
-		pw = cos(l) * r;\n\
-		ph = sin(l) * r;\n\
-		ao += calAO(depth,pw*w,ph*h);\n\
-		z = z - dz;\n\
-		l = l + dl;\n\
-	}\n\
-\n\
-\n\
-  ao /= float(samples);\n\
-  ao *= strength;\n\
-  ao = 1.0-ao;\n\
-\n\
-  if (mist)\n\
-  {\n\
-    ao = mix(ao, 1.0, doMist());\n\
-  }\n\
-\n\
-	vec3 final = vec3(ao); //ambient occlusion only\n\
-  gl_FragColor = vec4(final,1.0);\n\
-}\n\
-";
+float occluder(float difference) {
+    float width = difference < 0.4 ? 0.3 : 2.0;
+    float distance = (difference - 0.4) / width;
+    float weight = exp(-2.0 * distance * distance);
+    // Normalize the old kernel's small response to a flat surface.
+    return clamp((weight - 0.0285655) / (1.0 - 0.0285655), 0.0, 1.0);
+}
+
+void main() {
+    float depth = readDepth(v_coord);
+    vec2 stride = u_radius * (1.0 - depth) / (u_resolution * max(depth, 0.125));
+    float angle = 0.0;
+    float ao = 0.0;
+    for (int i = 0; i < 64; ++i) {
+        float distance = sqrt((float(i) + 0.5) / 64.0);
+        vec2 offset = vec2(cos(angle), sin(angle)) * (distance * stride);
+        float difference = (depth - readDepth(v_coord + offset)) * 100.0;
+        float weight = occluder(difference);
+        if (difference >= 0.4) {
+            float opposite = (readDepth(v_coord - offset) - depth) * 100.0;
+            weight += (1.0 - weight) * occluder(opposite);
+        }
+        ao += weight;
+        angle += 2.39996323;
+    }
+    gl_FragColor = vec4(vec3(clamp(1.0 - ao * u_strength / 64.0, 0.0, 1.0)), 1.0);
+}
+`;
 
 LiteGraph.registerNodeType("texture/SSAO", LGraphSSAO );
 
@@ -28648,9 +28719,19 @@ RenderInstance.prototype.render = function(shader, primitive)
 		}
 		else //not supported the extension
 		{
+			var normal = shader.uniformInfo.u_normal_model ? mat4.create() : null;
 			for(var i = 0; i < this.instanced_models.length; ++i)
 			{
-				shader.setUniform("u_model", this.instanced_models[i] );
+				var model = this.instanced_models[i];
+				shader.setUniform("u_model", model);
+				if(normal)
+				{
+					if(mat4.invert(normal, model))
+						mat4.transpose(normal, normal);
+					else
+						normal.fill(0);
+					shader.setUniform("u_normal_model", normal);
+				}
 				shader.drawBuffers( this.vertex_buffers, this.index_buffer, primitive, this.range[0], this.range[1] );
 			}
 		}
@@ -33350,9 +33431,14 @@ Shadowmap.prototype.generate = function( instances, render_settings, precompute_
 		viewport_height /= 6;
 	}
 
+	var old_depth_mask = gl.getParameter(gl.DEPTH_WRITEMASK);
+	var old_color_mask = gl.getParameter(gl.COLOR_WRITEMASK);
+	var scissor = gl.isEnabled(gl.SCISSOR_TEST);
+	var color = this._texture.format !== gl.DEPTH_COMPONENT;
+	gl.disable(gl.SCISSOR_TEST);
+	gl.depthMask(true);
+	gl.colorMask(color, color, color, color);
 	gl.clearColor(1, 1, 1, 1);
-	if( this._texture.type == gl.DEPTH_COMPONENT )
-		gl.colorMask(false,false,false,false);
 	gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
 	for(var i = 0; i < sides; ++i) //in case of omni
@@ -33380,7 +33466,9 @@ Shadowmap.prototype.generate = function( instances, render_settings, precompute_
 
 	this._fbo.unbind();
 	LS.Renderer._current_target = null;
-	gl.colorMask(true,true,true,true);
+	gl.depthMask(old_depth_mask);
+	gl.colorMask(old_color_mask[0], old_color_mask[1], old_color_mask[2], old_color_mask[3]);
+	if (scissor) gl.enable(gl.SCISSOR_TEST);
 
 	render_settings.layers = tmp_layer;
 	LS.Renderer.setRenderPass( prev_pass );
@@ -38616,7 +38704,7 @@ Light.prototype.prepare = function( render_settings )
 		this._shadowmap.release();
 
 	//prepare shadowmap
-	if( this.cast_shadows && this._shadowmap && this._light_matrix != null && !render_settings.shadows_disabled ) //render_settings.update_all_shadowmaps
+	if( this.cast_shadows && this._shadowmap && this._shadowmap._texture && this._light_matrix != null && !render_settings.shadows_disabled ) //render_settings.update_all_shadowmaps
 		this._shadowmap.prepare( uniforms, this._samplers );
 }
 
@@ -38661,6 +38749,9 @@ Light.prototype.generateShadowmap = function ( render_settings, precompute_stati
 	if(!this._shadowmap)
 		this._shadowmap = new Shadowmap( this ); //this should never happend (it is created in cast_shadows = true, by just in case
 	this._shadowmap.generate( null, render_settings, precompute_static );
+	// The texture may have been allocated or replaced after light preparation.
+	if(this._shadowmap._texture)
+		this._shadowmap.prepare( this._uniforms, this._samplers );
 }
 
 /**
@@ -47706,7 +47797,10 @@ RealtimeReflector.prototype.onRenderReflection = function( e, render_settings )
 	if( (scene._frame == 0 || (scene._frame % this.refresh_rate) != 0) && this._rt)
 		return;
 
-	var texture_size = parseInt( this.texture_size );
+	var material = this._root.getMaterial();
+	var planar = material instanceof GraphMaterial && material._graphcode && material.getShaderCode()
+		&& material._graphcode._materialPlanarReflection;
+	var texture_size = planar ? planar.resolution : parseInt( this.texture_size );
 	var texture_width = texture_size;
 	var texture_height = texture_size;
 
@@ -47734,7 +47828,7 @@ RealtimeReflector.prototype.onRenderReflection = function( e, render_settings )
 			var is_seen = false;
 			for(var j = 0; j < this._root._instances.length; ++j)
 			{
-				var instance = this._root._instances[i];
+				var instance = this._root._instances[j];
 				if(geo.frustumTestBox( camera._frustum_planes, instance.aabb ) != CLIP_OUTSIDE )
 				{
 					is_seen = true;
@@ -47763,17 +47857,17 @@ RealtimeReflector.prototype.onRenderReflection = function( e, render_settings )
 			this._textures[ camera.uid ] = texture;
 		}
 
-		texture._locked = true; //avoid binding this texture during rendering
-
-		//compute planes
+		// Compute the authored graph plane in the mesh's local frame.
 		var plane_center = this._root.transform.getGlobalPosition();
-		var plane_normal = this._root.transform.getTop();
+		var plane_normal = planar && planar.axis === "planar-z"
+			? vec3.negate(vec3.create(), this._root.transform.getFront())
+			: this._root.transform.getTop();
 		var cam_eye = camera.getEye();
 		var cam_center = camera.getCenter();
 		var cam_up = camera.getUp();
 
 		//use the first vertex and normal from a mesh
-		if(this.use_mesh_info)
+		if(this.use_mesh_info && !planar)
 		{
 			var mesh = this._root.getMesh();
 			if(mesh)
@@ -47783,7 +47877,18 @@ RealtimeReflector.prototype.onRenderReflection = function( e, render_settings )
 			}
 		}
 
-		vec3.add( plane_center, plane_center, this.offset );
+		if(planar)
+		{
+			var viewer = vec3.sub(vec3.create(), cam_eye, plane_center);
+			texture._graph_planar_front = vec3.dot(vec3.normalize(viewer, viewer), plane_normal) > 1e-6;
+			if(!texture._graph_planar_front)
+				continue;
+		}
+		else
+			vec3.add( plane_center, plane_center, this.offset );
+
+		texture._locked = true; //avoid binding this texture during rendering
+		texture._is_planar = true;
 
 		//camera
 		var reflected_camera = this._reflected_camera || new LS.Camera();
@@ -47828,7 +47933,6 @@ RealtimeReflector.prototype.onRenderReflection = function( e, render_settings )
 		}
 
 		texture._locked = false;
-		texture._is_planar = true;
 
 		if(this.texture_name)
 			LS.ResourcesManager.registerResource( this.texture_name, texture );
@@ -47861,7 +47965,7 @@ RealtimeReflector.prototype.onCameraEnabled = function(e, camera)
 		return;
 	
 	var mat = this._root.getMaterial();
-	if(mat)
+	if(mat && !(mat instanceof GraphMaterial && mat._graphcode && mat._graphcode._materialPlanarReflection))
 	{
 		var sampler = mat.setTexture( Material.ENVIRONMENT_TEXTURE, ":reflection_" + camera.uid );
 		sampler.uvs = Material.COORDS_FLIPPED_SCREEN;
