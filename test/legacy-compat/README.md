@@ -4,7 +4,7 @@ The [offline baseline smoke test](../../docs/security/baseline-readiness.md#run-
 
 ## Run the legacy baseline
 
-Run these commands from the WebGLStudio checkout with Node.js 18 or newer and Chromium. With no runtime flag, the runner uses WebGLStudio's bundled LiteGraph and runs all suites.
+Run these commands from the WebGLStudio checkout with Node.js 18 or newer and Chromium. With no runtime flag, the runner uses WebGLStudio's bundled LiteGraph and runs the four suites below.
 
 ```sh
 node test/legacy-compat/verify.mjs
@@ -19,7 +19,7 @@ Set `WGL_CHROMIUM` or pass `--chromium` if `chromium` is unavailable on `PATH`. 
 | `code` | Inline logic execution, external `GraphCode` and metadata, FX output pixels, editing a logic value and using **Run Step**, saving and reopening the edited scene, keyboard and inspector handling, scene-node drag and drop, and the shared shader canvas. |
 | `shader` | Authored material graph loaded through the resource manager, real color and shadow shader compilation, scene pixel changes after an edit, local save and reopen, a working starter graph, and shader playback in the exported ZIP. |
 | `texture` | A PNG composited with the output of a [fragment shader](fixtures/raw-shader-texture.frag), including alpha-weighted blending, pass-through, and filtered pixels after editing the UV and color expressions. |
-| `integration` | Desktop scene rendering, mobile playback, and offline ZIP logic playback with the selected runtime. |
+| `integration` | Desktop scene rendering, mobile playback without file-server requests, and offline ZIP logic playback with the selected runtime. |
 
 Run `--suite shader-code` to check just the shared [Canvas Weave](fixtures/canvas-weave.glsl) ShaderCode material. The fixture renders two samples from [Painted Tiles](fixtures/painted-tiles.png), edits **Glaze red**, and checks native scene reopen and offline ZIP playback. The ZIP check also verifies the original GLSL and PNG bytes. The [comparison report](canvas-weave-comparison.json) records both studios’ samples.
 

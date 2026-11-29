@@ -98,6 +98,7 @@ const bundled = await readFile(join(editor, legacyScript));
 const artifacts = { bundled, classic };
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const exportedFiles = new Map();
+let fileServerRequests = 0;
 const tunedTiles = {
     name: 'painted-tiles-tuned.GRAPH.json', label: 'Painted tiles',
     texture: 'fixtures/painted-tiles.png', tuned: true,
@@ -126,9 +127,10 @@ const server = createServer(async (request, response) => {
         response.end(typeof content === 'string' ? content : Buffer.from(content.base64, 'base64'));
         return;
     }
-    // This harness serves static files. Mobile playback loads its local scene directly.
-    if (request.method === 'POST' && filename === 'fileserver/src/server.php') {
-        response.writeHead(503).end();
+    // Keep the static fixtures isolated from any backend installed in the checkout.
+    if (filename.startsWith('fileserver/')) {
+        fileServerRequests++;
+        response.writeHead(404).end();
         return;
     }
     const fixture = filename.startsWith('fixtures/');
@@ -904,12 +906,14 @@ async function checkIntegration({ base, pipeline, artifact }) {
         desktop = await readPlayerColors(evaluate);
         assert.ok(desktop.cube[2] > desktop.background[2] + 20, `Expected visible cube pixels: ${JSON.stringify(desktop)}`);
     });
+    const requestsBeforeMobile = fileServerRequests;
     await withPage(`${base}/mobile.html`, async ({ evaluate, waitFor }) => {
-        await waitFor('!!window.player?.scene && typeof window.player.loadScene === "function"');
+        await waitFor('document.querySelector("#scene_selector .info")?.textContent === "File server is disabled."');
         await checkRuntime(evaluate);
         await evaluate('player.autoplay = true; player.loadScene("fixtures/legacy-scene.json");');
         await waitFor(sceneRan);
     });
+    assert.equal(fileServerRequests, requestsBeforeMobile, 'Offline mobile playback must not contact the file server');
     await withPage(`${base}-export/index.html`, async ({ evaluate, waitFor }) => {
         await waitFor(sceneRan);
         await checkRuntime(evaluate);
