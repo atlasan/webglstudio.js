@@ -21,9 +21,22 @@ For static hosting, serve the `editor/` tree and omit the file-server backend an
 
 - The follow-up branch vendors both JSZip 3.10.2 browser distributions. WebGLStudio reads ZIPs during import and writes them during export, so the browser suite exercises a compressed nested asset import and opens an actual exported ZIP. [JSZip release history](https://github.com/Stuk/jszip/blob/v3.10.2/CHANGES.md)
 - The Mitsuba npm lockfile returned zero advisories from `npm audit --omit=dev`. Vendored browser code and native binaries require a separate inventory. CodeMirror 5.12.1, the standalone pako bundle, and the Lite libraries still need review before broader deployment.
-- The baseline workflow runs the bundled LiteGraph browser smoke suite, the Mitsuba listener and lifecycle tests, and PHP lint on pull requests. Set `WGL_CLASSIC` locally to run the same browser suite with a generated classic-script build. Hardware WebGL and Firefox/Safari coverage remain unverified. PR #1 verified PHP 8.3 deployment and FBX conversion and a real Mitsuba 0.5.0 render with one worker. The archived renderer intermittently failed in multithreaded startup in that environment. [Reproduction commands for the regression suites](../upstream/MUST_HAVE.md)
+- Hardware WebGL and Firefox/Safari coverage remain unverified. PR #1 verified PHP 8.3 deployment and FBX conversion and a real Mitsuba 0.5.0 render with one worker. The archived renderer intermittently failed in multithreaded startup in that environment.
+
+## Run the baseline tests locally
+
+From the repository root, use Node.js 22, Chromium or Chrome, and PHP CLI.
+
+```sh
+WGL_CHROMIUM=/path/to/chromium node test/legacy-compat/verify.mjs
+npm ci --prefix serverapps/mitsuba --ignore-scripts
+node --test test/mitsuba/*.test.cjs
+git ls-files -z 'serverapps/*.php' | xargs -0 -n 1 php -l
+```
+
+Set `WGL_CLASSIC` to the generated classic-script bundle to test both LiteGraph builds in the browser suite. [Regression suite details](../upstream/MUST_HAVE.md)
 
 ## Branch alignment
 
 - `master` is Atlasan’s merged baseline. `master_PR` identifies the reviewed proposal already merged into it. Original upstream `master` was at `9a215de` at review time.
-- `audit/baseline-readiness` starts at Atlasan’s merged baseline and carries this review, the ZIP dependency update, LAN defaults, and CI. The Shader Graph and depth-effects work has its own branch and compatibility scope. Keep LiteGraph adoption and nunuStudio validation separate from the baseline release.
+- [PR #2](https://github.com/atlasan/webglstudio.js/pull/2) merged this review, the ZIP dependency update, LAN defaults, and baseline tests into Atlasan `master`. The Shader Graph and depth-effects work has its own branch and compatibility scope. Keep LiteGraph adoption and nunuStudio validation separate from the baseline release.
