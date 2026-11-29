@@ -19,7 +19,7 @@ For static hosting, serve the `editor/` tree and omit the file-server backend an
 
 ## Maintenance checks
 
-- The follow-up branch vendors both JSZip 3.10.2 browser distributions. WebGLStudio reads ZIPs during import and writes them during export, so the browser suite exercises a compressed nested asset import and opens an actual exported ZIP. [JSZip release history](https://github.com/Stuk/jszip/blob/v3.10.2/CHANGES.md)
+- The editor vendors both JSZip 3.10.2 browser distributions. WebGLStudio reads ZIPs during import and writes them during export, so the browser suite exercises a compressed nested asset import and opens an actual exported ZIP. [JSZip release history](https://github.com/Stuk/jszip/blob/v3.10.2/CHANGES.md)
 - The Mitsuba npm lockfile returned zero advisories from `npm audit --omit=dev`. Vendored browser code and native binaries require a separate inventory. CodeMirror 5.12.1, the standalone pako bundle, and the Lite libraries still need review before broader deployment.
 - Hardware WebGL and Firefox/Safari coverage remain unverified. PR #1 verified PHP 8.3 deployment and FBX conversion and a real Mitsuba 0.5.0 render with one worker. The archived renderer intermittently failed in multithreaded startup in that environment.
 
