@@ -1,0 +1,354 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "liteSceneSha256": "a90e23409110db1a00d0cdf214117b4888b4e572a23625d9bc3a3ae0f7986734",
+  "fixtures": {
+    "service-sign.GRAPH.json": "847d1ec3f01534ff5776dd0f59dd0853c20738df1397eb553ef222fab17478eb",
+    "signboard.js": "16a2e30e967915d1c1810fd0e280ba9e48bba446a50e5c4ea87c8665af2500c4"
+  },
+  "nunuStudio": {
+    "passed": 36,
+    "serviceSign": {
+      "initial": [
+        [
+          24,
+          49,
+          75,
+          255
+        ],
+        [
+          49,
+          169,
+          118,
+          255
+        ],
+        [
+          49,
+          169,
+          118,
+          255
+        ]
+      ],
+      "linked": [
+        [
+          24,
+          49,
+          75,
+          255
+        ],
+        [
+          178,
+          67,
+          56,
+          255
+        ],
+        [
+          178,
+          67,
+          56,
+          255
+        ]
+      ],
+      "edited": [
+        [
+          24,
+          49,
+          75,
+          255
+        ],
+        [
+          229,
+          180,
+          66,
+          255
+        ],
+        [
+          229,
+          180,
+          66,
+          255
+        ]
+      ],
+      "reopened": [
+        [
+          24,
+          49,
+          75,
+          255
+        ],
+        [
+          229,
+          180,
+          66,
+          255
+        ],
+        [
+          229,
+          180,
+          66,
+          255
+        ]
+      ],
+      "rebound": [
+        [
+          24,
+          49,
+          75,
+          255
+        ],
+        [
+          229,
+          180,
+          66,
+          255
+        ],
+        [
+          229,
+          180,
+          66,
+          255
+        ]
+      ],
+      "blocked": true,
+      "unbound": true,
+      "reference": "signboard.js",
+      "embedded": false
+    }
+  },
+  "webglstudio": {
+    "bundled": {
+      "sha256": "429dfc7541c7808a0ee5e925d8a797c86046d3bb15cbb40578e631d3c5cc19a8",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "serviceSign": {
+        "initial": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            49,
+            169,
+            118,
+            255
+          ],
+          [
+            49,
+            169,
+            118,
+            255
+          ]
+        ],
+        "linked": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            178,
+            67,
+            56,
+            255
+          ],
+          [
+            178,
+            67,
+            56,
+            255
+          ]
+        ],
+        "edited": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ]
+        ],
+        "reopened": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ]
+        ],
+        "rebound": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ]
+        ],
+        "blocked": true,
+        "unbound": true,
+        "revoked": true,
+        "reference": "signboard.js",
+        "embedded": false,
+        "exportedDependency": true
+      }
+    },
+    "classic": {
+      "sha256": "a275ac3b5293c806012d54bf845ec6de3c3f31d9d7676f7d9e0de92919a7c9e6",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "serviceSign": {
+        "initial": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            49,
+            169,
+            118,
+            255
+          ],
+          [
+            49,
+            169,
+            118,
+            255
+          ]
+        ],
+        "linked": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            178,
+            67,
+            56,
+            255
+          ],
+          [
+            178,
+            67,
+            56,
+            255
+          ]
+        ],
+        "edited": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ]
+        ],
+        "reopened": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ]
+        ],
+        "rebound": [
+          [
+            24,
+            49,
+            75,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ],
+          [
+            229,
+            180,
+            66,
+            255
+          ]
+        ],
+        "blocked": true,
+        "unbound": true,
+        "revoked": true,
+        "reference": "signboard.js",
+        "embedded": false,
+        "exportedDependency": true
+      }
+    }
+  }
+}

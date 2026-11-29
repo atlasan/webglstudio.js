@@ -1,0 +1,298 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixture": {
+    "name": "animated-screen.GRAPH.json",
+    "sha256": "25c743672deff61c0aef38087ddcbe71100f2b0e639b6381b700d732a9efb87c"
+  },
+  "sampleColumns": [
+    -0.75,
+    -0.25,
+    0.25,
+    0.75
+  ],
+  "sampleChannels": {
+    "shadow": "receiver red",
+    "color": "screen green minus red"
+  },
+  "nunuStudio": {
+    "first": {
+      "shadow": [
+        162,
+        162,
+        0,
+        0
+      ],
+      "color": [
+        0,
+        0,
+        97,
+        97
+      ]
+    },
+    "timeChanged": {
+      "shadow": [
+        162,
+        162,
+        162,
+        0
+      ],
+      "color": [
+        0,
+        0,
+        0,
+        97
+      ]
+    },
+    "randomLow": {
+      "shadow": [
+        162,
+        162,
+        0,
+        0
+      ],
+      "color": [
+        0,
+        0,
+        97,
+        97
+      ]
+    },
+    "randomHigh": {
+      "shadow": [
+        162,
+        162,
+        162,
+        0
+      ],
+      "color": [
+        0,
+        0,
+        0,
+        97
+      ]
+    },
+    "edited": {
+      "shadow": [
+        162,
+        162,
+        162,
+        0
+      ],
+      "color": [
+        0,
+        0,
+        0,
+        97
+      ]
+    },
+    "reopened": {
+      "shadow": [
+        162,
+        162,
+        162,
+        0
+      ],
+      "color": [
+        0,
+        0,
+        0,
+        97
+      ]
+    },
+    "pointLight": {
+      "shadow": [
+        110,
+        114,
+        114,
+        0
+      ],
+      "color": [
+        0,
+        0,
+        0,
+        97
+      ]
+    }
+  },
+  "webglstudio": {
+    "bundled": {
+      "sha256": "b7fb44994e4b4a08bb33fcaa79d4e26487f76b52c29b801583c90dc25366b940",
+      "first": {
+        "shadow": [
+          255,
+          255,
+          174,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          97,
+          97
+        ]
+      },
+      "timeChanged": {
+        "shadow": [
+          255,
+          255,
+          255,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          0,
+          97
+        ]
+      },
+      "randomLow": {
+        "shadow": [
+          255,
+          255,
+          174,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          97,
+          97
+        ]
+      },
+      "randomHigh": {
+        "shadow": [
+          255,
+          255,
+          255,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          0,
+          97
+        ]
+      },
+      "edited": {
+        "shadow": [
+          255,
+          255,
+          255,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          0,
+          97
+        ]
+      },
+      "reopened": {
+        "shadow": [
+          255,
+          255,
+          255,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          0,
+          97
+        ]
+      },
+      "materialOverride": 0.75,
+      "graphDefault": 0.5
+    },
+    "classic": {
+      "sha256": "7d577061c679c7db22111ea7bc371eb610f94c00f66d40eb48f1ee0e90fbee59",
+      "first": {
+        "shadow": [
+          255,
+          255,
+          174,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          97,
+          97
+        ]
+      },
+      "timeChanged": {
+        "shadow": [
+          255,
+          255,
+          255,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          0,
+          97
+        ]
+      },
+      "randomLow": {
+        "shadow": [
+          255,
+          255,
+          174,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          97,
+          97
+        ]
+      },
+      "randomHigh": {
+        "shadow": [
+          255,
+          255,
+          255,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          0,
+          97
+        ]
+      },
+      "edited": {
+        "shadow": [
+          255,
+          255,
+          255,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          0,
+          97
+        ]
+      },
+      "reopened": {
+        "shadow": [
+          255,
+          255,
+          255,
+          174
+        ],
+        "color": [
+          0,
+          0,
+          0,
+          97
+        ]
+      },
+      "materialOverride": 0.75,
+      "graphDefault": 0.5
+    }
+  }
+}

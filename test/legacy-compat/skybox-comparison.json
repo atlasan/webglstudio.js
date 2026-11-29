@@ -1,0 +1,76 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixtures": {
+    "legacy-skybox.glsl": "a53cddd73d7ce25770e1f61d6151cb133f593281acd19123b38c7d3be456d08b"
+  },
+  "edit": {
+    "uniform": "ground_color.x",
+    "default": 0.5,
+    "value": 0.875
+  },
+  "nunuStudio": {
+    "initial": [
+      64,
+      64,
+      64,
+      255
+    ],
+    "edited": [
+      112,
+      64,
+      64,
+      255
+    ],
+    "reopened": [
+      112,
+      64,
+      64,
+      255
+    ]
+  },
+  "webglstudio": {
+    "bundled": {
+      "litegraphSha256": "b7fb44994e4b4a08bb33fcaa79d4e26487f76b52c29b801583c90dc25366b940",
+      "initial": [
+        64,
+        64,
+        64,
+        255
+      ],
+      "edited": [
+        112,
+        64,
+        64,
+        255
+      ],
+      "reopened": [
+        112,
+        64,
+        64,
+        255
+      ]
+    },
+    "classic": {
+      "litegraphSha256": "7d577061c679c7db22111ea7bc371eb610f94c00f66d40eb48f1ee0e90fbee59",
+      "initial": [
+        64,
+        64,
+        64,
+        255
+      ],
+      "edited": [
+        112,
+        64,
+        64,
+        255
+      ],
+      "reopened": [
+        112,
+        64,
+        64,
+        255
+      ]
+    }
+  }
+}

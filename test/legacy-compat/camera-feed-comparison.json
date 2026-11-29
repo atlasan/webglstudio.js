@@ -1,0 +1,358 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "camera": "simulated canvas video stream",
+  "fixtures": {
+    "camera-feed.GRAPH.json": "65f159afcb491ee347653697315b51c1be102320b353320cd859f51ce694f11f",
+    "camera-test-driver.js": "0d75df84ec30d78d4a8ec1f5ffd282cf9f82815226723c036c90185c8d0034e7"
+  },
+  "maxRgbDifference": 1,
+  "nunuStudio": {
+    "baselinePassed": 38,
+    "liveCameraFocusedPassed": 1,
+    "cameraFeed": {
+      "initial": {
+        "pixels": [
+          [
+            200,
+            64,
+            54,
+            255
+          ],
+          [
+            78,
+            188,
+            131,
+            255
+          ]
+        ],
+        "size": [
+          64,
+          32
+        ],
+        "dimensions": [
+          64,
+          32
+        ],
+        "named": true
+      },
+      "live": {
+        "pixels": [
+          [
+            199,
+            64,
+            54,
+            255
+          ],
+          [
+            232,
+            184,
+            67,
+            255
+          ]
+        ],
+        "size": [
+          64,
+          32
+        ],
+        "dimensions": [
+          64,
+          32
+        ],
+        "named": true
+      },
+      "edited": {
+        "pixels": [
+          [
+            68,
+            126,
+            211,
+            255
+          ],
+          [
+            78,
+            188,
+            131,
+            255
+          ]
+        ],
+        "size": [
+          64,
+          32
+        ],
+        "dimensions": [
+          64,
+          32
+        ],
+        "named": true
+      },
+      "reopened": {
+        "pixels": [
+          [
+            67,
+            126,
+            210,
+            255
+          ],
+          [
+            79,
+            188,
+            131,
+            255
+          ]
+        ],
+        "size": [
+          64,
+          32
+        ],
+        "dimensions": [
+          64,
+          32
+        ],
+        "named": true
+      },
+      "idle": true,
+      "switched": true,
+      "stopped": true,
+      "denied": true,
+      "cancelled": true,
+      "videoOnly": true
+    }
+  },
+  "webglstudio": {
+    "bundled": {
+      "sha256": "b7fb44994e4b4a08bb33fcaa79d4e26487f76b52c29b801583c90dc25366b940",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "cameraFeed": {
+        "initial": {
+          "pixels": [
+            [
+              200,
+              64,
+              54,
+              255
+            ],
+            [
+              78,
+              188,
+              131,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "dimensions": [
+            64,
+            32
+          ],
+          "named": true
+        },
+        "live": {
+          "pixels": [
+            [
+              199,
+              64,
+              54,
+              255
+            ],
+            [
+              232,
+              184,
+              67,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "dimensions": [
+            64,
+            32
+          ],
+          "named": true
+        },
+        "edited": {
+          "pixels": [
+            [
+              68,
+              126,
+              211,
+              255
+            ],
+            [
+              78,
+              188,
+              131,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "dimensions": [
+            64,
+            32
+          ],
+          "named": true
+        },
+        "reopened": {
+          "pixels": [
+            [
+              68,
+              126,
+              211,
+              255
+            ],
+            [
+              78,
+              188,
+              131,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "dimensions": [
+            64,
+            32
+          ],
+          "named": true
+        },
+        "idle": true,
+        "switched": true,
+        "stopped": true,
+        "denied": true,
+        "cancelled": true,
+        "videoOnly": true
+      }
+    },
+    "classic": {
+      "sha256": "14ad638328c40b341021123a41f910e9cbec7307f7b6bb26d4de262cd7c9438d",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "cameraFeed": {
+        "initial": {
+          "pixels": [
+            [
+              200,
+              64,
+              54,
+              255
+            ],
+            [
+              78,
+              188,
+              131,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "dimensions": [
+            64,
+            32
+          ],
+          "named": true
+        },
+        "live": {
+          "pixels": [
+            [
+              199,
+              64,
+              54,
+              255
+            ],
+            [
+              232,
+              184,
+              67,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "dimensions": [
+            64,
+            32
+          ],
+          "named": true
+        },
+        "edited": {
+          "pixels": [
+            [
+              68,
+              126,
+              211,
+              255
+            ],
+            [
+              78,
+              188,
+              131,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "dimensions": [
+            64,
+            32
+          ],
+          "named": true
+        },
+        "reopened": {
+          "pixels": [
+            [
+              68,
+              126,
+              211,
+              255
+            ],
+            [
+              78,
+              188,
+              131,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "dimensions": [
+            64,
+            32
+          ],
+          "named": true
+        },
+        "idle": true,
+        "switched": true,
+        "stopped": true,
+        "denied": true,
+        "cancelled": true,
+        "videoOnly": true
+      }
+    }
+  }
+}

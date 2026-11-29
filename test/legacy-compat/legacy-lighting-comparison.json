@@ -1,0 +1,363 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixtures": {
+    "legacy-light-and-deformers.glsl": "8fc4a67e1372073c39d1d393147183d5cb788f725ee4bc2983b290d3052fb77a",
+    "shadow-stencil.glsl": "dd2a6d51a5ab1b6affbf7227a6ed1f6ccd42560fcf9c755fff6fc62a11e11bf3",
+    "direct-shadow-tint.glsl": "e208693fe7cf5ed53e6be5e38e74f08571006ef50dc943d948bafa8035ce0541"
+  },
+  "scene": {
+    "ambientIntensity": 0.125,
+    "directionalIntensity": 0.25,
+    "shadowMapSize": 128,
+    "shadowFrustumSize": 10
+  },
+  "edit": {
+    "uniform": "u_material_color.x",
+    "default": 1,
+    "value": 0.5
+  },
+  "nunuStudio": {
+    "initial": [
+      96,
+      96,
+      96,
+      255
+    ],
+    "edited": [
+      48,
+      96,
+      96,
+      255
+    ],
+    "reopened": [
+      48,
+      96,
+      96,
+      255
+    ],
+    "shadow": {
+      "blocked": [
+        12,
+        24,
+        24,
+        255
+      ],
+      "moved": [
+        48,
+        96,
+        96,
+        255
+      ],
+      "reopened": [
+        48,
+        96,
+        96,
+        255
+      ]
+    },
+    "stencil": {
+      "initial": [
+        12,
+        24,
+        24,
+        255
+      ],
+      "shifted": [
+        48,
+        96,
+        96,
+        255
+      ],
+      "cut": [
+        48,
+        96,
+        96,
+        255
+      ],
+      "reopened": [
+        48,
+        96,
+        96,
+        255
+      ],
+      "restored": [
+        12,
+        24,
+        24,
+        255
+      ]
+    },
+    "directShadow": {
+      "initial": [
+        32,
+        32,
+        32,
+        255
+      ],
+      "disabled": [
+        191,
+        191,
+        191,
+        255
+      ],
+      "edited": [
+        64,
+        64,
+        64,
+        255
+      ],
+      "offset": [
+        191,
+        191,
+        191,
+        255
+      ],
+      "reopened": [
+        64,
+        64,
+        64,
+        255
+      ]
+    }
+  },
+  "webglstudio": {
+    "bundled": {
+      "litegraphSha256": "b7fb44994e4b4a08bb33fcaa79d4e26487f76b52c29b801583c90dc25366b940",
+      "initial": [
+        96,
+        96,
+        96,
+        255
+      ],
+      "edited": [
+        48,
+        96,
+        96,
+        255
+      ],
+      "reopened": [
+        48,
+        96,
+        96,
+        255
+      ],
+      "shadow": {
+        "blocked": [
+          12,
+          24,
+          24,
+          255
+        ],
+        "moved": [
+          48,
+          96,
+          96,
+          255
+        ],
+        "reopened": [
+          48,
+          96,
+          96,
+          255
+        ]
+      },
+      "stencil": {
+        "initial": [
+          12,
+          24,
+          24,
+          255
+        ],
+        "shifted": [
+          48,
+          96,
+          96,
+          255
+        ],
+        "cut": [
+          48,
+          96,
+          96,
+          255
+        ],
+        "reopened": [
+          48,
+          96,
+          96,
+          255
+        ],
+        "restored": [
+          12,
+          24,
+          24,
+          255
+        ]
+      },
+      "directShadow": {
+        "initial": [
+          32,
+          32,
+          32,
+          255
+        ],
+        "disabled": [
+          191,
+          191,
+          191,
+          255
+        ],
+        "edited": [
+          64,
+          64,
+          64,
+          255
+        ],
+        "offset": [
+          191,
+          191,
+          191,
+          255
+        ],
+        "reopened": [
+          64,
+          64,
+          64,
+          255
+        ]
+      }
+    },
+    "classic": {
+      "litegraphSha256": "7d577061c679c7db22111ea7bc371eb610f94c00f66d40eb48f1ee0e90fbee59",
+      "initial": [
+        96,
+        96,
+        96,
+        255
+      ],
+      "edited": [
+        48,
+        96,
+        96,
+        255
+      ],
+      "reopened": [
+        48,
+        96,
+        96,
+        255
+      ],
+      "shadow": {
+        "blocked": [
+          12,
+          24,
+          24,
+          255
+        ],
+        "moved": [
+          48,
+          96,
+          96,
+          255
+        ],
+        "reopened": [
+          48,
+          96,
+          96,
+          255
+        ]
+      },
+      "stencil": {
+        "initial": [
+          12,
+          24,
+          24,
+          255
+        ],
+        "shifted": [
+          48,
+          96,
+          96,
+          255
+        ],
+        "cut": [
+          48,
+          96,
+          96,
+          255
+        ],
+        "reopened": [
+          48,
+          96,
+          96,
+          255
+        ],
+        "restored": [
+          12,
+          24,
+          24,
+          255
+        ]
+      },
+      "directShadow": {
+        "initial": [
+          32,
+          32,
+          32,
+          255
+        ],
+        "disabled": [
+          191,
+          191,
+          191,
+          255
+        ],
+        "edited": [
+          64,
+          64,
+          64,
+          255
+        ],
+        "offset": [
+          191,
+          191,
+          191,
+          255
+        ],
+        "reopened": [
+          64,
+          64,
+          64,
+          255
+        ]
+      }
+    }
+  },
+  "shadowEdit": {
+    "blockerXBefore": 0,
+    "blockerXAfter": 2
+  },
+  "stencilEdits": {
+    "shadowShift": [
+      0,
+      2,
+      0
+    ],
+    "cutout": [
+      0.25,
+      0.75,
+      0.25
+    ]
+  },
+  "directShadowEdits": {
+    "shadowFloor": [
+      0.125,
+      0.25
+    ],
+    "shadowOffset": [
+      0,
+      1,
+      0
+    ]
+  }
+}
