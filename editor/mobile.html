@@ -136,6 +136,12 @@
 
 	function on_config( config )
 	{
+		if( config.fileserver_enabled !== true )
+		{
+			info.textContent = "File server is disabled.";
+			return;
+		}
+
 		filespath = config.resources;
 
 		LFS.setup( config.server, function(v){
