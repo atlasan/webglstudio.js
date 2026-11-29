@@ -33537,6 +33537,8 @@ Shadowmap.prototype.toViewport = function()
 //*******************************
 
 Shadowmap._enabled_vertex_code ="\n\
+#ifndef LEGACY_SHADOW_VERTEX\n\
+#define LEGACY_SHADOW_VERTEX\n\
 	#pragma snippet \"light_structs\"\n\
 	varying vec4 v_light_coord;\n\
 	void applyLight( vec3 pos ) { \n\
@@ -33545,13 +33547,19 @@ Shadowmap._enabled_vertex_code ="\n\
 		else\n\
 			v_light_coord = u_light_matrix * vec4(pos,1.0);\n\
 	}\n\
+#endif\n\
 ";
 
 Shadowmap._disabled_vertex_code ="\n\
+#ifndef LEGACY_SHADOW_VERTEX\n\
+#define LEGACY_SHADOW_VERTEX\n\
 	void applyLight(vec3 pos) {}\n\
+#endif\n\
 ";
 
 Shadowmap._enabled_fragment_code = "\n\
+#ifndef LEGACY_SHADOW_FRAGMENT\n\
+#define LEGACY_SHADOW_FRAGMENT\n\
 	#ifndef TESTSHADOW\n\
 		#define TESTSHADOW\n\
 	#endif\n\
@@ -33600,7 +33608,7 @@ Shadowmap._enabled_fragment_code = "\n\
 	\n\
 	#pragma snippet \"vec3ToCubemap2D\"\n\
 	\n\
-	float testShadow( Light LIGHT )\n\
+	float testShadowConfigured( Light LIGHT, bool soft )\n\
 	{\n\
 		vec3 offset = vec3(0.0);\n\
 		float depth = 0.0;\n\
@@ -33631,7 +33639,7 @@ Shadowmap._enabled_fragment_code = "\n\
 			//real_depth = linearDepthNormalized( real_depth, u_shadow_params.z, u_shadow_params.w );\n\
 		#endif\n\
 		vec2 topleft_uv = sample * texsize;\n\
-		if(u_shadow_extra.x == 0.0) //hard \n\
+		if(!soft)\n\
 			return pixelShadow( sample );\n\
 		vec2 offset_uv = fract( topleft_uv );\n\
 		offset_uv.x = expFunc(offset_uv.x);\n\
@@ -33645,9 +33653,15 @@ Shadowmap._enabled_fragment_code = "\n\
 		float bottom = mix( bottomleft, bottomright, offset_uv.x );\n\
 		return mix( top, bottom, offset_uv.y );\n\
 	}\n\
+	float testShadow( Light LIGHT ) { return testShadowConfigured(LIGHT, u_shadow_extra.x != 0.0); }\n\
+#endif\n\
 ";
 
-Shadowmap._disabled_fragment_code = "\nfloat testShadow( Light LIGHT ) { return 1.0; }\n";
+Shadowmap._disabled_fragment_code = `#ifndef LEGACY_SHADOW_FRAGMENT
+#define LEGACY_SHADOW_FRAGMENT
+float testShadow( Light LIGHT ) { return 1.0; }
+#endif
+`;
 
 var shadowmapping_depth_in_color_block = new LS.ShaderBlock("depth_in_color");
 shadowmapping_depth_in_color_block.register();
@@ -33659,6 +33673,26 @@ shadowmapping_block.addCode( GL.FRAGMENT_SHADER, Shadowmap._enabled_fragment_cod
 //shadowmapping_block.defineContextMacros({"SHADOWBLOCK":"testShadow"});
 shadowmapping_block.register();
 Shadowmap.shader_block = shadowmapping_block;
+for (var shadowVariant of ["hard", "soft"])
+{
+	var name = "testShadow2D_" + shadowVariant;
+	var variant = new LS.ShaderBlock(name);
+	var vertexCode = '#pragma shaderblock "testShadow"';
+	var fragmentCode = `#pragma snippet "light_structs"
+#pragma shaderblock "testShadow"
+float ${name}(Light light) {
+#ifdef BLOCK_TESTSHADOW
+	return light.Info.x == 1.0 ? 1.0 : testShadowConfigured(light, ${shadowVariant === "soft"});
+#else
+	return 1.0;
+#endif
+}
+`;
+	variant.addCode(GL.VERTEX_SHADER, vertexCode, vertexCode);
+	variant.addCode(GL.FRAGMENT_SHADER, fragmentCode, fragmentCode);
+	variant.register();
+}
+
 
 
 ///@FILE:../src/picking.js
@@ -33829,11 +33863,17 @@ var Picking = {
 		picking_render_settings.layers = layers;
 
 		//check instances colliding with cursor using a ray against AABBs
-		var instances = null;
-		if( pos ) //not tested yet
+		var instances = scene._instances;
+		// An authored picking vertex shader can draw outside the CPU-side bounds.
+		var authoredPicking = instances && instances.some(function(instance) {
+			var material = instance.material;
+			var code = material instanceof LS.ShaderMaterial && (material._shader_code || LS.RM.getResource(material._shader));
+			return code && code._code_parts.picking;
+		});
+		if( pos && !authoredPicking )
 		{
 			var ray = camera.getRay( pos[0], pos[1] );
-			var instances_collisions = LS.Physics.raycastRenderInstances( ray.origin, ray.direction, { add_instances_without_aabb: true } );
+			var instances_collisions = LS.Physics.raycastRenderInstances( ray.origin, ray.direction, { add_instances_without_aabb: true, scene: scene, layers: layers } );
 			if( instances_collisions )
 			{
 				instances = Array( instances_collisions.length );
@@ -33842,8 +33882,6 @@ var Picking = {
 			}
 			//console.log("Instances ray collided:", instances_collisions.length);
 		}
-		else
-			instances = scene._instances;
 
 		LS.Renderer.renderInstances( picking_render_settings, instances );
 
@@ -43996,6 +44034,7 @@ FogFX.prototype.fillSceneUniforms = function( e, uniforms )
 	this._uniforms.u_fog_info[1] = this.end;
 	this._uniforms.u_fog_info[2] = this.density;
 	this._uniforms.u_fog_color = this.color;
+	this._uniforms.u_fog_mode = this.type;
 
 	LS.Renderer.enableFrameShaderBlock( "fog", this._uniforms );
 }
@@ -44005,8 +44044,19 @@ LS.registerComponent(FogFX);
 //shaderblock
 var fog_block = new LS.ShaderBlock("fog");
 //fog_block.addInclude("computeFog");
-fog_block.bindEvent("fs_functions", "	uniform vec3 u_fog_info;\n	uniform vec3 u_fog_color;\n");
-fog_block.bindEvent("fs_final_pass", "	if(u_light_info.z == 0.0) { float cam_dist = length(u_camera_eye - v_pos);\n	float fog = 1. - 1.0 / exp(max(0.0,cam_dist - u_fog_info.x) * u_fog_info.z);\n	final_color.xyz = mix(final_color.xyz, u_fog_color, fog);\n}\n\n");
+fog_block.bindEvent("fs_functions", "uniform vec3 u_fog_info;\nuniform vec3 u_fog_color;\nuniform int u_fog_mode;\n");
+fog_block.bindEvent("fs_final_pass", `if(u_light_info.z == 0.0) {
+	float distanceToCamera = length(u_camera_eye - v_pos);
+	float depth = max(0.0, distanceToCamera - u_fog_info.x);
+	float exponent = depth * u_fog_info.z;
+	float fog = 1.0 - exp(-exponent);
+	if(u_fog_mode == 1)
+		fog = clamp(depth / max(u_fog_info.y - u_fog_info.x, 0.00001), 0.0, 1.0);
+	else if(u_fog_mode == 3)
+		fog = 1.0 - exp(-exponent * exponent);
+	final_color.rgb = mix(final_color.rgb, u_fog_color, fog);
+}
+`);
 fog_block.register();
 FogFX.block = fog_block;
 
@@ -44462,6 +44512,7 @@ GlobalInfo.prototype.fillSceneUniforms = function()
 			this._irradiance_final[i] = this.irradiance[i] * this._irradiance_color[i%3];
 
 		this._uniforms.u_sh_coeffs = this._irradiance_final;
+		this._uniforms.u_irradiance_source = 1;
 		LS.Renderer.enableFrameShaderBlock( "applyIrradiance", this._uniforms );
 	}
 }
@@ -48489,6 +48540,7 @@ IrradianceCache.prototype.fillSceneUniforms = function()
 		return;
 	this._samplers[ LS.Renderer.IRRADIANCE_TEXTURE_SLOT ] = this._sh_texture;
 	this._uniforms.u_irradiance_distance = this.sampling_distance;
+	this._uniforms.u_irradiance_source = 2;
 	//this._uniforms.u_irradiance_debug = this.debug;
 	LS.Renderer.enableFrameShaderBlock( "applyIrradiance", this._uniforms, this._samplers );
 }
@@ -49119,6 +49171,8 @@ function areaElement (x, y) {
 // IRRADIANCE SHADER BLOCK *************************************
 var irradiance_code = "\n\
 	uniform sampler2D irradiance_texture;\n\
+	uniform int u_irradiance_source;\n\
+	uniform vec3 u_sh_coeffs[9];\n\
 	uniform vec3 u_irradiance_subdivisions;\n\
 	uniform vec3 u_irradiance_color;\n\
 	uniform mat4 u_irradiance_imatrix;\n\
@@ -49190,7 +49244,13 @@ var irradiance_code = "\n\
 	\n\
 	void applyIrradiance( in Input IN, in SurfaceOutput o, inout FinalLight FINALLIGHT )\n\
 	{\n\
-		FINALLIGHT.Ambient = o.Ambient * u_irradiance_color * computeSHRadianceAtPositionSmooth( IN.worldPos, o.Normal );\n\
+		if (u_irradiance_source == 1) {\n\
+			SH9Color coeffs;\n\
+			for (int i = 0; i < 9; i++) coeffs.c[i] = u_sh_coeffs[i];\n\
+			FINALLIGHT.Ambient = o.Ambient * max(vec3(0.001), ComputeSHDiffuse(normalize(o.Normal), coeffs));\n\
+		} else if (u_irradiance_source == 2) {\n\
+			FINALLIGHT.Ambient = o.Ambient * u_irradiance_color * computeSHRadianceAtPositionSmooth(IN.worldPos, o.Normal);\n\
+		}\n\
 	}\n\
 ";
 

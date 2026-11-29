@@ -1,0 +1,422 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "sharedFixtureSha256": {
+    "legacy-distance-fog.glsl": "6ba2d6cfe6dacab772d11be13ebe81832351d515afa0023f77d8b080c5cfbc44",
+    "legacy-point-particles.glsl": "f2ddd1ee316bf9f3a509e535e777de038b70081fa0c7c98e92bea51fe31b00fd",
+    "legacy-probe-light.glsl": "e5950c0d0cb44b78a74e40f50e7e56071aae3f76828b29c9510c2e5f95c2457b",
+    "legacy-shadow-variants.glsl": "ce6e854ecf51f5716aae73f0805b56927c8b6caeac695a9621339f350c98bfdb",
+    "legacy-picking-marker.glsl": "f02616d5d8de2a6c29f4edf8448b63136bb7c5855034b3ddc89bb665d207079f",
+    "stock-flat.glsl": "2259b9ea8327d4f7077ca62bd5e9c643b145f29b25595b0729408901fa6d91b8",
+    "stock-textured.glsl": "65dd914d64319c4795262b892b9d816d20558450e78e113b61b35dd9128f154b",
+    "stock-fake-light.glsl": "99810fbcb1ca96536067557883b36bce206154f22bf20b374de21e97be4d1b32",
+    "stock-fx.glsl": "1231c0778983a8fa034d17163cff9e23c13b200815a29b4c72a826519827a9e7",
+    "legacy-marker-utils.glsl": "89161c470f6603ed7cdd8e624da30836208199e245848a99893201ebbda8e603",
+    "stock-template-swatch.png": "95f31818682741c9adcdf695a60c8f39c063403552b27a9767214f446aef0501"
+  },
+  "webglStudioRuntimeSha256": {
+    "bundled": "8cb0858a6a43245bb1f4acfafb78a6e569b4ad3666039cfc6a3269b032197a80",
+    "classic": "40e51aa399a59b8d269854f01b3be417fdcf533b3568a0b025e2aea33f427f73"
+  },
+  "matchingSamples": {
+    "legacy-distance-fog": {
+      "initial": {
+        "pixels": [
+          [
+            120,
+            118,
+            17,
+            255
+          ]
+        ],
+        "curves": [
+          [
+            89,
+            153,
+            13,
+            255
+          ],
+          [
+            152,
+            81,
+            22,
+            255
+          ]
+        ]
+      },
+      "edited": {
+        "pixels": [
+          [
+            51,
+            118,
+            17,
+            255
+          ]
+        ],
+        "curves": [
+          [
+            38,
+            153,
+            13,
+            255
+          ],
+          [
+            65,
+            81,
+            22,
+            255
+          ]
+        ]
+      },
+      "reopened": {
+        "pixels": [
+          [
+            51,
+            118,
+            17,
+            255
+          ]
+        ],
+        "curves": [
+          [
+            38,
+            153,
+            13,
+            255
+          ],
+          [
+            65,
+            81,
+            22,
+            255
+          ]
+        ]
+      }
+    },
+    "legacy-point-particles": {
+      "initial": {
+        "pixels": [
+          [
+            178,
+            102,
+            26,
+            255
+          ],
+          [
+            178,
+            102,
+            26,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      "edited": {
+        "pixels": [
+          [
+            76,
+            102,
+            26,
+            255
+          ],
+          [
+            76,
+            102,
+            26,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      "reopened": {
+        "pixels": [
+          [
+            76,
+            102,
+            26,
+            255
+          ],
+          [
+            76,
+            102,
+            26,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ]
+      }
+    },
+    "legacy-probe-light": {
+      "initial": {
+        "pixels": [
+          [
+            85,
+            123,
+            89,
+            255
+          ]
+        ]
+      },
+      "edited": {
+        "pixels": [
+          [
+            34,
+            49,
+            35,
+            255
+          ]
+        ]
+      },
+      "reopened": {
+        "pixels": [
+          [
+            34,
+            49,
+            35,
+            255
+          ]
+        ]
+      }
+    },
+    "legacy-shadow-variants": {
+      "initial": {
+        "pixels": [
+          [
+            128,
+            128,
+            32,
+            255
+          ]
+        ],
+        "softEdge": true
+      },
+      "edited": {
+        "pixels": [
+          [
+            64,
+            64,
+            32,
+            255
+          ]
+        ],
+        "softEdge": true
+      },
+      "reopened": {
+        "pixels": [
+          [
+            64,
+            64,
+            32,
+            255
+          ]
+        ],
+        "softEdge": true
+      }
+    },
+    "legacy-picking-marker": {
+      "initial": {
+        "pixels": [
+          [
+            191,
+            64,
+            191,
+            255
+          ]
+        ],
+        "picked": [
+          false,
+          false,
+          true,
+          true
+        ]
+      },
+      "edited": {
+        "pixels": [
+          [
+            76,
+            64,
+            191,
+            255
+          ]
+        ],
+        "picked": [
+          false,
+          true,
+          true,
+          true
+        ]
+      },
+      "reopened": {
+        "pixels": [
+          [
+            76,
+            64,
+            191,
+            255
+          ]
+        ],
+        "picked": [
+          false,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "stock-flat": {
+      "initial": {
+        "pixels": [
+          [
+            191,
+            128,
+            64,
+            255
+          ]
+        ]
+      },
+      "edited": {
+        "pixels": [
+          [
+            64,
+            128,
+            64,
+            255
+          ]
+        ]
+      },
+      "reopened": {
+        "pixels": [
+          [
+            64,
+            128,
+            64,
+            255
+          ]
+        ]
+      }
+    },
+    "stock-textured": {
+      "initial": {
+        "pixels": [
+          [
+            72,
+            80,
+            56,
+            255
+          ]
+        ]
+      },
+      "edited": {
+        "pixels": [
+          [
+            24,
+            80,
+            56,
+            255
+          ]
+        ]
+      },
+      "reopened": {
+        "pixels": [
+          [
+            24,
+            80,
+            56,
+            255
+          ]
+        ]
+      }
+    },
+    "stock-fake-light": {
+      "initial": {
+        "pixels": [
+          [
+            110,
+            74,
+            37,
+            255
+          ]
+        ]
+      },
+      "edited": {
+        "pixels": [
+          [
+            37,
+            74,
+            37,
+            255
+          ]
+        ]
+      },
+      "reopened": {
+        "pixels": [
+          [
+            37,
+            74,
+            37,
+            255
+          ]
+        ]
+      }
+    },
+    "stock-fx": {
+      "initial": [
+        [
+          64,
+          128,
+          191,
+          255
+        ],
+        [
+          64,
+          128,
+          191,
+          255
+        ]
+      ],
+      "edited": [
+        [
+          191,
+          128,
+          64,
+          255
+        ],
+        [
+          191,
+          128,
+          64,
+          255
+        ]
+      ],
+      "reopened": [
+        [
+          191,
+          128,
+          64,
+          255
+        ],
+        [
+          191,
+          128,
+          64,
+          255
+        ]
+      ]
+    }
+  }
+}

@@ -179,6 +179,145 @@ export async function checkPlanarReflection(useGraph = false) {
     }
 }
 
+export async function checkLegacyEvents(name, kind) {
+    const path = 'fixtures/' + name + '.glsl';
+    const dependency = 'legacy-marker-utils.glsl';
+    const points = kind === 'points';
+    const stock = kind.startsWith('stock-');
+    const previous = LS.RM.path;
+    LS.RM.setPath('.');
+    try {
+        const load = (resource = path) => new Promise((resolve, reject) => LS.RM.load(resource, null, resolve, false, reject));
+        const loadDependency = async () => {
+            const response = await fetch('fixtures/' + dependency);
+            if (!response.ok) throw new Error('Missing ShaderCode include fixture');
+            LS.RM.registerResource(dependency, new LS.ShaderCode(await response.text()));
+        };
+        if (kind === 'picking') await loadDependency();
+        const shader = await load();
+        if (!shader.getShader('color')) throw new Error('Could not compile ' + name);
+        if (stock && shader.code !== LS.ShaderCode.examples[kind.slice(6).replace('-', '_')])
+            throw new Error('Stock ShaderCode fixture drifted: ' + kind);
+        if (kind === 'stock-textured') await load('fixtures/stock-template-swatch.png');
+        const scene = LS.GlobalScene;
+        scene.clear();
+        scene.configure(await (await fetch('fixtures/legacy-scene.json')).json());
+        const node = scene.getNode('Legacy graph fixture');
+        node.removeComponent(node.getComponent(LS.Components.FXGraphComponent));
+        const mesh = node.getComponent(LS.Components.GeometricPrimitive);
+        if (points) {
+            node.removeComponent(mesh);
+            const cloud = new LS.Components.PointCloud({size: 0.15, use_perspective: true, use_node_material: true, serialize_points: true});
+            cloud.addPoint([0, 0, 0]);
+            node.addComponent(cloud);
+        } else {
+            mesh.geometry = LS.Components.GeometricPrimitive.QUAD;
+            mesh.size = 2;
+            if (kind === 'fog')
+                scene.root.addComponent(new LS.Components.FogFX({start: 2, end: 6, density: 0.2, color: [0, 1, 0], type: 2}));
+            if (kind === 'probe') {
+                scene.info.irradiance = Array(27).fill(0);
+                scene.info.irradiance.splice(0, 3, 1, 2, 1.5);
+                scene.info.irradiance.splice(6, 3, 0.5, 0.25, 0.125);
+            }
+            if (kind === 'shadows') {
+                const blocker = new LS.SceneNode('Shadow variant blocker');
+                blocker.layers = 2;
+                blocker.transform.setPosition(0, 0, 1);
+                blocker.addComponent(new LS.Components.GeometricPrimitive({geometry: LS.Components.GeometricPrimitive.QUAD, size: 0.75}));
+                scene.root.addChild(blocker);
+            }
+        }
+        node.material = new LS.ShaderMaterial({shader: path});
+        if (stock) node.material.color.set([0.75, 0.5, 0.25]);
+        if (kind === 'stock-textured' && !node.material.setProperty('Texture', 'fixtures/stock-template-swatch.png'))
+            throw new Error('Could not bind the stock shader texture');
+        const settings = new LS.RenderSettings({render_helpers: false});
+        function draw() {
+            const camera = scene.root.getComponent(LS.Camera);
+            camera.fov = 45;
+            camera.setEye([0, 0, 4]);
+            camera.background_color = [0, 0, 0, 1];
+            camera.layers = 1;
+            const light = scene.root.getComponent(LS.Light);
+            if (kind === 'shadows') {
+                light.type = LS.Light.DIRECTIONAL;
+                light.position = [0, 0, 4];
+                light.target = [0, 0, 0];
+                light.cast_shadows = true;
+                light.frustum_size = 5;
+                light._shadowmap.layers = 2;
+                light._shadowmap.resolution = 32;
+                light._shadowmap.reverse_faces = false;
+                light._shadowmap.linear_filter = false;
+            } else light.enabled = false;
+            LS.Renderer.render(scene, settings, [camera]);
+            const x = gl.drawingBufferWidth >> 1;
+            const y = gl.drawingBufferHeight >> 1;
+            const pixels = (points ? [0, 0.02, 0.08] : [0]).map((offset) => {
+                const pixel = new Uint8Array(4);
+                gl.readPixels(x + Math.floor(offset * gl.drawingBufferHeight), y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+                return Array.from(pixel);
+            });
+            if (kind === 'fog') {
+                const fog = scene.root.getComponent(LS.Components.FogFX);
+                const saved = {type: fog.type, start: fog.start, density: fog.density};
+                try {
+                    const curves = [{type: 1, start: 2, density: 0.2}, {type: 3, start: 0, density: 0.1}].map((options) => {
+                        Object.assign(fog, options);
+                        LS.Renderer.render(scene, settings, [camera]);
+                        const pixel = new Uint8Array(4);
+                        gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+                        return Array.from(pixel);
+                    });
+                    return {pixels, curves};
+                } finally {
+                    Object.assign(fog, saved);
+                }
+            }
+            if (kind === 'picking') {
+                const node = scene.getNode('Legacy graph fixture');
+                const helpers = EditorView.render_helpers;
+                let picked;
+                EditorView.render_helpers = false;
+                try {
+                    picked = [-0.15, 0, 0.15, 0.32].map((offset) =>
+                        LS.Picking.getNodeAtCanvasPosition(x + Math.floor(offset * gl.drawingBufferHeight), y, camera, 1, scene) === node);
+                } finally {
+                    EditorView.render_helpers = helpers;
+                }
+                return {pixels, picked};
+            }
+            if (kind === 'shadows') {
+                const radius = Math.floor(gl.drawingBufferHeight * 0.22);
+                const row = new Uint8Array(radius * 8);
+                gl.readPixels(x - radius, y, radius * 2, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+                const floor = pixels[0][0];
+                const softEdge = row.some((value, index) => index % 4 === 1 && value > floor + 2 && value < 220 &&
+                    (row[index - 1] === floor || row[index - 1] >= 222));
+                return {pixels, softEdge};
+            }
+            return {pixels};
+        }
+        const initial = draw();
+        if (stock) node.material.color[0] = 0.25;
+        else if (!node.material.setProperty('Signal', kind === 'shadows' ? 0.25 : 0.3)) throw new Error('Could not edit Signal');
+        const edited = draw();
+        const saved = JSON.parse(JSON.stringify(scene.serialize()));
+        LS.RM.unregisterResource(path);
+        if (kind === 'picking') {
+            LS.RM.unregisterResource(dependency);
+            await loadDependency();
+        }
+        await load();
+        scene.clear();
+        scene.configure(saved);
+        return {initial, edited, reopened: draw()};
+    } finally {
+        LS.RM.setPath(previous);
+    }
+}
+
 export async function checkLegacyLighting() {
     const path = 'fixtures/legacy-light-and-deformers.glsl';
     const stencilPath = 'fixtures/shadow-stencil.glsl';
@@ -334,6 +473,36 @@ export async function checkStandaloneShader(sample) {
         return {initial, edited, reopened: render()};
     } finally {
         LS.RM.setPath(previousPath);
+    }
+}
+
+export async function checkStockShaderFX() {
+    const path = 'fixtures/stock-fx.glsl';
+    const previous = LS.RM.path;
+    LS.RM.setPath('.');
+    try {
+        const code = await new Promise((resolve, reject) => LS.RM.load(path, null, resolve, false, reject));
+        if (code.code !== LS.ShaderCode.examples.fx) throw new Error('Stock ShaderCode FX fixture drifted');
+        const input = new GL.Texture(1, 1, {format: gl.RGBA, pixel_data: new Uint8Array([64, 128, 191, 255])});
+        const output = new GL.Texture(1, 1, {format: gl.RGBA});
+        const draw = (material) => {
+            gl.disable(gl.DEPTH_TEST);
+            gl.disable(gl.BLEND);
+            material.applyToTexture(input, output);
+            const pixel = Array.from(output.getPixels());
+            return [pixel, pixel];
+        };
+        const material = new LS.ShaderMaterial({shader: path});
+        const initial = draw(material);
+        code.code = code.code.replace('texture2D( u_texture, v_coord );', 'texture2D( u_texture, v_coord ).bgra;');
+        const edited = draw(material);
+        const savedMaterial = JSON.parse(JSON.stringify(material.serialize()));
+        const savedCode = code.code;
+        LS.RM.unregisterResource(path);
+        LS.RM.registerResource(path, new LS.ShaderCode(savedCode));
+        return {initial, edited, reopened: draw(new LS.ShaderMaterial(savedMaterial))};
+    } finally {
+        LS.RM.setPath(previous);
     }
 }
 

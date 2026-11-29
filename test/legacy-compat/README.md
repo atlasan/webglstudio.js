@@ -173,7 +173,15 @@ Verified on 29 November 2026 with nunuStudio on `feature/shadergraph`. The Plana
 
 The full nunuStudio browser run passed 64 tests. All 21 cross-studio shader cases and all four baseline suites for each WebGLStudio runtime passed. [Planar reflection evidence](planar-reflection-comparison.json)
 
-The [nunuStudio shader inventory in the sibling checkout](../../../nunuStudio_LiteGraph/source/lib/litegraph/SHADER-INVENTORY.md#remaining-ports-and-verification-gaps) records remaining ports. Dedicated legacy ShaderCode blocks and broader stock-template coverage have separate verification gaps.
+## Shared ShaderCode passes and templates
+
+[Distance Fog](fixtures/legacy-distance-fog.glsl) uses the FogFX scene component and the legacy final fragment event. It checks linear, exponential, and exponential-squared curves. [Point Particles](fixtures/legacy-point-particles.glsl) uses a perspective PointCloud and checks pixels inside and outside the sprite. [Probe Light](fixtures/legacy-probe-light.glsl) reads spherical-harmonic ambient light from scene GlobalInfo. [Shadow Variants](fixtures/legacy-shadow-variants.glsl) compares hard and soft filtering on the same directional shadow map.
+
+[Picking Marker](fixtures/legacy-picking-marker.glsl) loads the named section in the [marker include](fixtures/legacy-marker-utils.glsl). Its initializer computes the starting **Signal** value. The picking check uses the native picking buffer and measures both the fragment cutout and a shifted hit beyond the original mesh bounds.
+
+The [Flat](fixtures/stock-flat.glsl), [Textured](fixtures/stock-textured.glsl), [Fake Light](fixtures/stock-fake-light.glsl), and [FX](fixtures/stock-fx.glsl) fixtures are the exact editor template sources. Their checks edit the material color or fragment source, save, reopen, and resample the output. Textured uses the [shared swatch](fixtures/stock-template-swatch.png). [ShaderCode port comparison](shadercode-ports-comparison.json)
+
+Use `--suite shader-distance-fog`, `shader-point-particles`, `shader-irradiance`, `shader-shadow-variants`, or `shader-picking-marker` to rerun an individual pass. The template suites are `shader-stock-flat`, `shader-stock-textured`, `shader-stock-fake-light`, and `shader-stock-fx`. The [nunuStudio editor guide in the sibling checkout](../../../nunuStudio_LiteGraph/source/lib/litegraph/README.md#standalone-webglstudio-shaders) describes how to use each shared example.
 
 ### Shared UV heat tint example
 

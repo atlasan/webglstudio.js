@@ -9,11 +9,23 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { prepareEditor } from './editor-check.mjs';
-import { checkLegacyLighting, checkMaterialGraph, checkPlanarReflection, checkShaderFX, checkSkyboxShader, checkStandaloneShader, sampleCoverage, sampleMaterialSurface, sampleViewportCenter } from './material-check.mjs';
+import { checkLegacyEvents, checkLegacyLighting, checkMaterialGraph, checkPlanarReflection, checkShaderFX, checkSkyboxShader, checkStandaloneShader, checkStockShaderFX, sampleCoverage, sampleMaterialSurface, sampleViewportCenter } from './material-check.mjs';
 import { checkGraphShadow, sampleAnimatedShadow, summarizeShadow } from './shadow-check.mjs';
 import { checkDepthEffects, checkTextureOperation } from './texture-check.mjs';
 
-const suites = { code: checkCode, shader: checkShader, 'shader-code': checkShaderCode, 'shader-fx': checkShaderCodeFX, 'shader-skybox': checkSkybox, 'shader-lighting': checkLighting, 'shader-planar': checkPlanar, 'shader-planar-graph': checkPlanarGraph, texture: checkTexture, 'texture-depth-effects': checkDepthEffectSuite, integration: checkIntegration, material: checkPortableMaterial };
+const legacyShaderCases = {
+    'shader-distance-fog': ['legacy-distance-fog', 'fog'],
+    'shader-point-particles': ['legacy-point-particles', 'points'],
+    'shader-irradiance': ['legacy-probe-light', 'probe'],
+    'shader-shadow-variants': ['legacy-shadow-variants', 'shadows'],
+    'shader-picking-marker': ['legacy-picking-marker', 'picking'],
+    'shader-stock-flat': ['stock-flat', 'stock-flat'],
+    'shader-stock-textured': ['stock-textured', 'stock-textured'],
+    'shader-stock-fake-light': ['stock-fake-light', 'stock-fake-light'],
+};
+const suites = { code: checkCode, shader: checkShader, 'shader-code': checkShaderCode, 'shader-fx': checkShaderCodeFX, 'shader-stock-fx': checkStockFX, 'shader-skybox': checkSkybox, 'shader-lighting': checkLighting, 'shader-planar': checkPlanar, 'shader-planar-graph': checkPlanarGraph, texture: checkTexture, 'texture-depth-effects': checkDepthEffectSuite, integration: checkIntegration, material: checkPortableMaterial,
+    ...Object.fromEntries(Object.entries(legacyShaderCases).map(([suite, [name, kind]]) =>
+        [suite, ({base}) => checkLegacyEventSuite(base, name, kind)])) };
 const depthEffectNames = ['tilt-shift-signals', 'depth-edge-upscale'];
 const textureFixtures = {
     rawCode: 'raw-shader-texture.frag',
@@ -440,6 +452,35 @@ async function checkPlanarGraph({ base }) {
     });
 }
 
+async function checkLegacyEventSuite(base, name, kind) {
+    return withEditor(base, async ({ evaluate }) => {
+        await checkRuntime(evaluate);
+        const samples = await evaluate(`(${checkLegacyEvents})(${JSON.stringify(name)}, ${JSON.stringify(kind)})`);
+        const {initial, edited, reopened} = samples;
+        assert.ok(edited.pixels[0][0] < initial.pixels[0][0] - (kind.startsWith("stock-") ? 8 : 20), JSON.stringify(samples));
+        if (kind === 'points') {
+            assert.deepEqual(initial.pixels[1], initial.pixels[0]);
+            assert.deepEqual(initial.pixels[2], [0, 0, 0, 255]);
+        }
+        if (kind === 'fog') {
+            assert.ok(initial.pixels[0][1] > 110, JSON.stringify(samples));
+            assert.ok(initial.curves[0][1] > initial.pixels[0][1], JSON.stringify(samples));
+            assert.ok(initial.curves[1][1] < initial.pixels[0][1], JSON.stringify(samples));
+        }
+        if (kind === 'probe') assert.ok(initial.pixels[0][1] > initial.pixels[0][0], JSON.stringify(samples));
+        if (kind === 'shadows') {
+            assert.equal(initial.pixels[0][0], 128, JSON.stringify(samples));
+            assert.ok(initial.softEdge && edited.softEdge, JSON.stringify(samples));
+        }
+        if (kind === 'picking') {
+            assert.deepEqual(initial.picked, [false, false, true, true], JSON.stringify(samples));
+            assert.deepEqual(edited.picked, [false, true, true, true], JSON.stringify(samples));
+        }
+        assert.deepEqual(reopened, edited);
+        return samples;
+    });
+}
+
 async function checkLighting({ base }) {
     return withEditor(base, async ({ evaluate }) => {
         await checkRuntime(evaluate);
@@ -465,6 +506,17 @@ async function checkSkybox({ base }) {
         assert.deepEqual(pixels.edited, [112, 64, 64, 255]);
         assert.deepEqual(pixels.reopened, pixels.edited);
         return pixels;
+    });
+}
+
+async function checkStockFX({ base }) {
+    return withEditor(base, async ({ evaluate }) => {
+        await checkRuntime(evaluate);
+        const samples = await evaluate(`(${checkStockShaderFX})()`);
+        assert.deepEqual(samples.initial, Array(2).fill([64, 128, 191, 255]));
+        assert.deepEqual(samples.edited, Array(2).fill([191, 128, 64, 255]));
+        assert.deepEqual(samples.reopened, samples.edited);
+        return samples;
     });
 }
 
@@ -927,7 +979,7 @@ try {
     const materialFixtures = materialExamples.flatMap(({ name, texture }) => texture ? [name, texture.slice('fixtures/'.length)] : [name]);
     for (const filename of ['legacy-logic.GRAPH.json', 'legacy-scene.json', ...Object.values(textureFixtures), ...depthEffectNames.map(name => name + '.GRAPH.json'),
         'compass-cross.png', 'encode-symbols.png', 'hex-aperture.png', 'perforated-screen.GRAPH.json', 'animated-screen.GRAPH.json',
-        'canvas-weave.glsl', 'duotone-fx.glsl', 'legacy-skybox.glsl', 'legacy-light-and-deformers.glsl', 'shadow-stencil.glsl',
+         ...Object.values(legacyShaderCases).map(([name]) => name + '.glsl'), 'legacy-marker-utils.glsl', 'stock-template-swatch.png', 'stock-fx.glsl', 'canvas-weave.glsl', 'duotone-fx.glsl', 'legacy-skybox.glsl', 'legacy-light-and-deformers.glsl', 'shadow-stencil.glsl',
         'direct-shadow-tint.glsl', 'planar-foil.glsl', 'planar-reflection.GRAPH.json', ...materialFixtures]) {
         fixtureHashes[filename] = sha256(await readFile(join(fixtures, filename)));
     }
