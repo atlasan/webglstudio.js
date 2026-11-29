@@ -2,6 +2,7 @@ console.log("Mitsuba WebSocket Server\n**************************");
 
 //SETTINGS
 var port = 9003;
+var bind_address = process.env.MITSUBA_BIND_ADDRESS || "127.0.0.1";
 var max_clients = parseInt( process.env.MITSUBA_MAX_CLIENTS || "4" );
 
 //origins (editor hosts) allowed to connect, comma separated, e.g. "https://myserver.com,http://localhost:8000"
@@ -55,8 +56,9 @@ server.on("error", function(err){
 	process.exit(1);
 });
 
-server.listen( port, function() {
-	console.log("Server ready in port", port );
+server.listen( port, bind_address, function() {
+	var address = server.address();
+	console.log("Server listening on " + address.address + " port " + address.port );
 });
 
 //WS REQUESTS

@@ -253,6 +253,20 @@ try {
             assert.deepEqual(await evaluate('verifyGraphKeyboard()'),
                 { sceneUpdate: 42, externalGraph: 42, editedGraph: 57, reopenedGraph: 57, fxPixel: [255, 255, 255, 255] });
             await waitFor('typeof JSZip === "function"');
+            assert.deepEqual(await evaluate(`(async () => {
+                const path = 'assets/zip-smoke.obj';
+                const zip = new JSZip();
+                zip.file(path, 'v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n');
+                const file = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+                const imported = await new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => reject(new Error('ZIP import did not finish')), 3000);
+                    ImporterModule.importZIP(file, (name, resource) => {
+                        clearTimeout(timeout);
+                        resolve({ name, vertices: Array.from(resource.vertexBuffers.vertices.data) });
+                    });
+                });
+                return imported;
+            })()`), { name: 'assets/zip-smoke.obj', vertices: [0, 0, 0, 1, 0, 0, 0, 1, 0] });
             const files = await evaluate(`(async () => {
                 const download = LiteGUI.downloadFile;
                 try {
@@ -271,7 +285,7 @@ try {
             assert.equal(files[legacyScript] === expected.toString(), true, 'Export chose a different LiteGraph build');
             exportedFiles.set(`${pipeline}-export`, files);
         });
-        console.log(`${pipeline}: editor graph, camera orbit, inspector, shared WebGL canvas and FX passed`);
+        console.log(`${pipeline}: editor graph, camera orbit, inspector, ZIP import, shared WebGL canvas and FX passed`);
         await withPage(`${base}/player.html?url=fixtures/legacy-scene.json&autoplay=1`, async ({ evaluate, waitFor }) => {
             await waitFor(sceneRan);
             await checkRuntime(evaluate);
