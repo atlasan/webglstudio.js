@@ -1,0 +1,247 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixtures": {
+    "planar-foil.glsl": "c2997fda0ca2b445b139ab3973f5a669bee90de78ed6559c19db1ce4cb9c1d1f",
+    "planar-reflection.GRAPH.json": "2f0aa8c236c19dbc178e2c0130924ab78bc2f91800718397cbb0d15423cb034c"
+  },
+  "scene": {
+    "captureResolution": 128,
+    "reflectivity": [
+      1,
+      0.5
+    ],
+    "badgeX": [
+      0,
+      2,
+      0
+    ]
+  },
+  "nunuStudio": {
+    "environment": [
+      0,
+      0,
+      0,
+      255
+    ],
+    "initial": [
+      32,
+      191,
+      128,
+      255
+    ],
+    "moved": [
+      0,
+      0,
+      0,
+      255
+    ],
+    "edited": [
+      48,
+      111,
+      72,
+      255
+    ],
+    "reopened": [
+      48,
+      111,
+      72,
+      255
+    ]
+  },
+  "webglstudio": {
+    "bundled": {
+      "litegraphSha256": "b7fb44994e4b4a08bb33fcaa79d4e26487f76b52c29b801583c90dc25366b940",
+      "environment": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "initial": [
+        32,
+        191,
+        128,
+        255
+      ],
+      "moved": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "edited": [
+        48,
+        111,
+        72,
+        255
+      ],
+      "reopened": [
+        48,
+        111,
+        72,
+        255
+      ]
+    },
+    "classic": {
+      "litegraphSha256": "7d577061c679c7db22111ea7bc371eb610f94c00f66d40eb48f1ee0e90fbee59",
+      "environment": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "initial": [
+        32,
+        191,
+        128,
+        255
+      ],
+      "moved": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "edited": [
+        48,
+        111,
+        72,
+        255
+      ],
+      "reopened": [
+        48,
+        111,
+        72,
+        255
+      ]
+    }
+  },
+  "status": "compatible",
+  "verifiedOn": "2026-11-29",
+  "graph": {
+    "exportSha256": "e7dd83e229f12a44c6fe398aab459302668565ea35fa58e423432e72a96eeeac",
+    "localNormal": "Z",
+    "captureResolution": 128,
+    "distortion": [
+      [
+        0,
+        0
+      ],
+      [
+        2,
+        0
+      ]
+    ],
+    "nunuStudio": {
+      "environment": [
+        64,
+        32,
+        16,
+        255
+      ],
+      "initial": [
+        32,
+        191,
+        128,
+        255
+      ],
+      "moved": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "edited": [
+        64,
+        32,
+        16,
+        255
+      ],
+      "reopened": [
+        64,
+        32,
+        16,
+        255
+      ]
+    },
+    "webglstudio": {
+      "bundled": {
+        "environment": [
+          64,
+          32,
+          16,
+          255
+        ],
+        "initial": [
+          32,
+          191,
+          128,
+          255
+        ],
+        "moved": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "edited": [
+          64,
+          32,
+          16,
+          255
+        ],
+        "reopened": [
+          64,
+          32,
+          16,
+          255
+        ]
+      },
+      "classic": {
+        "environment": [
+          64,
+          32,
+          16,
+          255
+        ],
+        "initial": [
+          32,
+          191,
+          128,
+          255
+        ],
+        "moved": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "edited": [
+          64,
+          32,
+          16,
+          255
+        ],
+        "reopened": [
+          64,
+          32,
+          16,
+          255
+        ]
+      }
+    }
+  },
+  "verification": {
+    "nunuStudioBranch": "feature/shadergraph",
+    "browserTests": 64,
+    "staticFiles": 456,
+    "crossStudioCases": 21,
+    "webglstudioSuites": [
+      "code",
+      "shader",
+      "texture",
+      "integration"
+    ]
+  }
+}

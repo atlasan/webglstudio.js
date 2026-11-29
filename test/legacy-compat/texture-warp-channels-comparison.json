@@ -1,0 +1,1092 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixtures": {
+    "legacy-logic.GRAPH.json": "2010cb57b7ea859b94fd6bc83556f3f00fd0c1e34eab36e04bab628d927c3880",
+    "legacy-scene.json": "a8fa9a3deb5b4a8bd1f5e97ff3353812297be6728a70edfcb6314928a249f006",
+    "raw-shader-texture.frag": "b8f287096669ad94cf08c2d11d34eea2a8c38945fe740d47496e3fa5004f102f",
+    "legacy-material.GRAPH.json": "4a7c242fd23c1d408ab6d743a7c8116ecd340961391356eff5dda04a379510e9",
+    "uv-heat-tint.GRAPH.json": "fd5bb736e64bb3e76fa5ea47140d7c34b5bc70e1f0004ad57336e7d9e60b90aa",
+    "painted-tiles.GRAPH.json": "7790f29353d9cd7c6d98cc46aefe265eafaf7fcbe58aead99e1133497996f53f",
+    "painted-tiles.png": "11fc5f9e23b9427a1d62d696af301cf082f3c52a178a663f2883831ecd5da4c2",
+    "ridged-ceramic.GRAPH.json": "9e7e439a7da11e78f1204f5ce39cc17127917c7b097476344d54873ebb9475b8",
+    "ceramic-ridges-normal.png": "2fcf5cd9ebc171d982dbfbd14a09e46dcd7328983f2bc5c89a4685c204e7dcd8",
+    "copper-finish.GRAPH.json": "f9524e4655ce0be814ddd454bb724016a017e2d9efa581227c5cdab9c32ddf1b",
+    "procedural-glaze.GRAPH.json": "eac73ebe932eee500f88c77841a42b2693340ea5ee4ae1a1f2620e46a188436b",
+    "geometry-tint.GRAPH.json": "fa4e8a9ce446090c2bab24c30ff33b4b4034d50d16197b11cc6f6178e628d31a"
+  },
+  "runtimes": {
+    "bundled": {
+      "sha256": "7288adc6e18ec5f375ee73f0a81e2afa4a63d336e304ff3f9f13d5bb1b8200d5",
+      "suites": {
+        "code": {
+          "status": "pass",
+          "evidence": {
+            "sceneUpdate": 42,
+            "externalGraph": 42,
+            "editedGraph": 57,
+            "reopenedGraph": 57,
+            "fxPixel": [
+              255,
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        "shader": {
+          "status": "pass",
+          "evidence": {
+            "initial": [
+              204,
+              51,
+              26,
+              255
+            ],
+            "edited": [
+              26,
+              204,
+              51,
+              255
+            ],
+            "reopened": [
+              26,
+              204,
+              51,
+              255
+            ],
+            "starter": [
+              204,
+              204,
+              204,
+              255
+            ],
+            "exported": [
+              26,
+              204,
+              51,
+              255
+            ],
+            "uvHeatTint": {
+              "initial": [
+                [
+                  148,
+                  64,
+                  153,
+                  255
+                ],
+                [
+                  54,
+                  64,
+                  153,
+                  255
+                ]
+              ],
+              "edited": [
+                [
+                  64,
+                  64,
+                  153,
+                  255
+                ],
+                [
+                  34,
+                  64,
+                  153,
+                  255
+                ]
+              ],
+              "reopened": [
+                [
+                  64,
+                  64,
+                  153,
+                  255
+                ],
+                [
+                  34,
+                  64,
+                  153,
+                  255
+                ]
+              ],
+              "exported": [
+                [
+                  64,
+                  64,
+                  153,
+                  255
+                ],
+                [
+                  34,
+                  64,
+                  153,
+                  255
+                ]
+              ]
+            },
+            "paintedTiles": {
+              "initial": [
+                [
+                  56,
+                  180,
+                  86,
+                  255
+                ],
+                [
+                  56,
+                  54,
+                  216,
+                  255
+                ]
+              ],
+              "edited": [
+                [
+                  189,
+                  180,
+                  86,
+                  255
+                ],
+                [
+                  189,
+                  54,
+                  216,
+                  255
+                ]
+              ],
+              "reopened": [
+                [
+                  189,
+                  180,
+                  86,
+                  255
+                ],
+                [
+                  189,
+                  54,
+                  216,
+                  255
+                ]
+              ],
+              "exported": [
+                [
+                  189,
+                  180,
+                  86,
+                  255
+                ],
+                [
+                  189,
+                  54,
+                  216,
+                  255
+                ]
+              ]
+            },
+            "ridgedCeramic": {
+              "initial": [
+                [
+                  148,
+                  99,
+                  58,
+                  255
+                ],
+                [
+                  161,
+                  107,
+                  63,
+                  255
+                ]
+              ],
+              "normalDisabled": [
+                [
+                  67,
+                  44,
+                  26,
+                  255
+                ],
+                [
+                  174,
+                  116,
+                  68,
+                  255
+                ]
+              ],
+              "edited": [
+                [
+                  37,
+                  24,
+                  14,
+                  255
+                ],
+                [
+                  56,
+                  37,
+                  22,
+                  255
+                ]
+              ],
+              "reopened": [
+                [
+                  37,
+                  24,
+                  14,
+                  255
+                ],
+                [
+                  56,
+                  37,
+                  22,
+                  255
+                ]
+              ],
+              "exported": [
+                [
+                  37,
+                  24,
+                  14,
+                  255
+                ],
+                [
+                  56,
+                  37,
+                  22,
+                  255
+                ]
+              ]
+            },
+            "copperFinish": {
+              "initial": [
+                67,
+                30,
+                12,
+                255
+              ],
+              "metallic": [
+                122,
+                49,
+                13,
+                255
+              ],
+              "edited": [
+                24,
+                10,
+                2,
+                255
+              ],
+              "reopened": [
+                24,
+                10,
+                2,
+                255
+              ],
+              "exported": [
+                24,
+                10,
+                2,
+                255
+              ]
+            },
+            "proceduralGlaze": {
+              "initial": [
+                224,
+                61,
+                31,
+                255
+              ],
+              "functionEdited": [
+                122,
+                61,
+                133,
+                255
+              ],
+              "edited": [
+                122,
+                158,
+                133,
+                255
+              ],
+              "reopened": [
+                122,
+                158,
+                133,
+                255
+              ],
+              "exported": [
+                122,
+                158,
+                133,
+                255
+              ]
+            },
+            "geometryTint": {
+              "initial": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "withAttributes": [
+                0,
+                51,
+                128,
+                255
+              ],
+              "edited": [
+                191,
+                51,
+                0,
+                255
+              ],
+              "reopened": [
+                191,
+                51,
+                0,
+                255
+              ],
+              "exported": [
+                191,
+                51,
+                0,
+                255
+              ]
+            }
+          }
+        },
+        "texture": {
+          "status": "pass",
+          "evidence": {
+            "blended": [
+              [
+                42,
+                100,
+                126,
+                255
+              ],
+              [
+                137,
+                189,
+                9,
+                255
+              ]
+            ],
+            "passedThrough": true,
+            "edited": [
+              [
+                122,
+                128,
+                46,
+                128
+              ],
+              [
+                35,
+                128,
+                108,
+                128
+              ]
+            ],
+            "transform": {
+              "initial": {
+                "sizes": [
+                  [
+                    64,
+                    32
+                  ],
+                  [
+                    32,
+                    32
+                  ],
+                  [
+                    32,
+                    32
+                  ]
+                ],
+                "mipmaps": false,
+                "pixels": [
+                  [
+                    53,
+                    102,
+                    155,
+                    255
+                  ],
+                  [
+                    151,
+                    223,
+                    24,
+                    255
+                  ]
+                ]
+              },
+              "flipped": {
+                "sizes": [
+                  [
+                    16,
+                    16
+                  ],
+                  [
+                    16,
+                    8
+                  ],
+                  [
+                    16,
+                    8
+                  ]
+                ],
+                "mipmaps": true,
+                "pixels": [
+                  [
+                    127,
+                    192,
+                    72,
+                    255
+                  ],
+                  [
+                    42,
+                    68,
+                    203,
+                    255
+                  ]
+                ]
+              }
+            },
+            "warpedChannels": {
+              "initial": {
+                "size": [
+                  64,
+                  32
+                ],
+                "pixels": [
+                  [
+                    144,
+                    91,
+                    42,
+                    191
+                  ],
+                  [
+                    10,
+                    209,
+                    137,
+                    191
+                  ]
+                ],
+                "allocations": [
+                  true,
+                  true,
+                  true,
+                  false
+                ]
+              },
+              "clamped": {
+                "size": [
+                  64,
+                  32
+                ],
+                "pixels": [
+                  [
+                    64,
+                    79,
+                    95,
+                    64
+                  ],
+                  [
+                    37,
+                    118,
+                    164,
+                    64
+                  ]
+                ],
+                "allocations": [
+                  true,
+                  true,
+                  true,
+                  false
+                ]
+              },
+              "repeated": {
+                "size": [
+                  64,
+                  32
+                ],
+                "pixels": [
+                  [
+                    64,
+                    79,
+                    95,
+                    64
+                  ],
+                  [
+                    194,
+                    16,
+                    13,
+                    64
+                  ]
+                ],
+                "allocations": [
+                  true,
+                  true,
+                  true,
+                  false
+                ]
+              }
+            }
+          }
+        },
+        "integration": {
+          "status": "pass",
+          "evidence": {
+            "desktop": {
+              "cube": [
+                14,
+                76,
+                106,
+                255
+              ],
+              "background": [
+                23,
+                28,
+                38,
+                255
+              ]
+            }
+          }
+        }
+      }
+    },
+    "classic": {
+      "sha256": "c3697f38bd25027eee8b0dd75e8245574d0168fdbe389be9ac2bbf7a130b6773",
+      "suites": {
+        "code": {
+          "status": "pass",
+          "evidence": {
+            "sceneUpdate": 42,
+            "externalGraph": 42,
+            "editedGraph": 57,
+            "reopenedGraph": 57,
+            "fxPixel": [
+              255,
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        "shader": {
+          "status": "pass",
+          "evidence": {
+            "initial": [
+              204,
+              51,
+              26,
+              255
+            ],
+            "edited": [
+              26,
+              204,
+              51,
+              255
+            ],
+            "reopened": [
+              26,
+              204,
+              51,
+              255
+            ],
+            "starter": [
+              204,
+              204,
+              204,
+              255
+            ],
+            "exported": [
+              26,
+              204,
+              51,
+              255
+            ],
+            "uvHeatTint": {
+              "initial": [
+                [
+                  148,
+                  64,
+                  153,
+                  255
+                ],
+                [
+                  54,
+                  64,
+                  153,
+                  255
+                ]
+              ],
+              "edited": [
+                [
+                  64,
+                  64,
+                  153,
+                  255
+                ],
+                [
+                  34,
+                  64,
+                  153,
+                  255
+                ]
+              ],
+              "reopened": [
+                [
+                  64,
+                  64,
+                  153,
+                  255
+                ],
+                [
+                  34,
+                  64,
+                  153,
+                  255
+                ]
+              ],
+              "exported": [
+                [
+                  64,
+                  64,
+                  153,
+                  255
+                ],
+                [
+                  34,
+                  64,
+                  153,
+                  255
+                ]
+              ]
+            },
+            "paintedTiles": {
+              "initial": [
+                [
+                  56,
+                  180,
+                  86,
+                  255
+                ],
+                [
+                  56,
+                  54,
+                  216,
+                  255
+                ]
+              ],
+              "edited": [
+                [
+                  189,
+                  180,
+                  86,
+                  255
+                ],
+                [
+                  189,
+                  54,
+                  216,
+                  255
+                ]
+              ],
+              "reopened": [
+                [
+                  189,
+                  180,
+                  86,
+                  255
+                ],
+                [
+                  189,
+                  54,
+                  216,
+                  255
+                ]
+              ],
+              "exported": [
+                [
+                  189,
+                  180,
+                  86,
+                  255
+                ],
+                [
+                  189,
+                  54,
+                  216,
+                  255
+                ]
+              ]
+            },
+            "ridgedCeramic": {
+              "initial": [
+                [
+                  148,
+                  99,
+                  58,
+                  255
+                ],
+                [
+                  161,
+                  107,
+                  63,
+                  255
+                ]
+              ],
+              "normalDisabled": [
+                [
+                  67,
+                  44,
+                  26,
+                  255
+                ],
+                [
+                  174,
+                  116,
+                  68,
+                  255
+                ]
+              ],
+              "edited": [
+                [
+                  37,
+                  24,
+                  14,
+                  255
+                ],
+                [
+                  56,
+                  37,
+                  22,
+                  255
+                ]
+              ],
+              "reopened": [
+                [
+                  37,
+                  24,
+                  14,
+                  255
+                ],
+                [
+                  56,
+                  37,
+                  22,
+                  255
+                ]
+              ],
+              "exported": [
+                [
+                  37,
+                  24,
+                  14,
+                  255
+                ],
+                [
+                  56,
+                  37,
+                  22,
+                  255
+                ]
+              ]
+            },
+            "copperFinish": {
+              "initial": [
+                67,
+                30,
+                12,
+                255
+              ],
+              "metallic": [
+                122,
+                49,
+                13,
+                255
+              ],
+              "edited": [
+                24,
+                10,
+                2,
+                255
+              ],
+              "reopened": [
+                24,
+                10,
+                2,
+                255
+              ],
+              "exported": [
+                24,
+                10,
+                2,
+                255
+              ]
+            },
+            "proceduralGlaze": {
+              "initial": [
+                224,
+                61,
+                31,
+                255
+              ],
+              "functionEdited": [
+                122,
+                61,
+                133,
+                255
+              ],
+              "edited": [
+                122,
+                158,
+                133,
+                255
+              ],
+              "reopened": [
+                122,
+                158,
+                133,
+                255
+              ],
+              "exported": [
+                122,
+                158,
+                133,
+                255
+              ]
+            },
+            "geometryTint": {
+              "initial": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "withAttributes": [
+                0,
+                51,
+                128,
+                255
+              ],
+              "edited": [
+                191,
+                51,
+                0,
+                255
+              ],
+              "reopened": [
+                191,
+                51,
+                0,
+                255
+              ],
+              "exported": [
+                191,
+                51,
+                0,
+                255
+              ]
+            }
+          }
+        },
+        "texture": {
+          "status": "pass",
+          "evidence": {
+            "blended": [
+              [
+                42,
+                100,
+                126,
+                255
+              ],
+              [
+                137,
+                189,
+                9,
+                255
+              ]
+            ],
+            "passedThrough": true,
+            "edited": [
+              [
+                122,
+                128,
+                46,
+                128
+              ],
+              [
+                35,
+                128,
+                108,
+                128
+              ]
+            ],
+            "transform": {
+              "initial": {
+                "sizes": [
+                  [
+                    64,
+                    32
+                  ],
+                  [
+                    32,
+                    32
+                  ],
+                  [
+                    32,
+                    32
+                  ]
+                ],
+                "mipmaps": false,
+                "pixels": [
+                  [
+                    53,
+                    102,
+                    155,
+                    255
+                  ],
+                  [
+                    151,
+                    223,
+                    24,
+                    255
+                  ]
+                ]
+              },
+              "flipped": {
+                "sizes": [
+                  [
+                    16,
+                    16
+                  ],
+                  [
+                    16,
+                    8
+                  ],
+                  [
+                    16,
+                    8
+                  ]
+                ],
+                "mipmaps": true,
+                "pixels": [
+                  [
+                    127,
+                    192,
+                    72,
+                    255
+                  ],
+                  [
+                    42,
+                    68,
+                    203,
+                    255
+                  ]
+                ]
+              }
+            },
+            "warpedChannels": {
+              "initial": {
+                "size": [
+                  64,
+                  32
+                ],
+                "pixels": [
+                  [
+                    144,
+                    91,
+                    42,
+                    191
+                  ],
+                  [
+                    10,
+                    209,
+                    137,
+                    191
+                  ]
+                ],
+                "allocations": [
+                  true,
+                  true,
+                  true,
+                  false
+                ]
+              },
+              "clamped": {
+                "size": [
+                  64,
+                  32
+                ],
+                "pixels": [
+                  [
+                    64,
+                    79,
+                    95,
+                    64
+                  ],
+                  [
+                    37,
+                    118,
+                    164,
+                    64
+                  ]
+                ],
+                "allocations": [
+                  true,
+                  true,
+                  true,
+                  false
+                ]
+              },
+              "repeated": {
+                "size": [
+                  64,
+                  32
+                ],
+                "pixels": [
+                  [
+                    64,
+                    79,
+                    95,
+                    64
+                  ],
+                  [
+                    194,
+                    16,
+                    13,
+                    64
+                  ]
+                ],
+                "allocations": [
+                  true,
+                  true,
+                  true,
+                  false
+                ]
+              }
+            }
+          }
+        },
+        "integration": {
+          "status": "pass",
+          "evidence": {
+            "desktop": {
+              "cube": [
+                14,
+                76,
+                106,
+                255
+              ],
+              "background": [
+                23,
+                28,
+                38,
+                255
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

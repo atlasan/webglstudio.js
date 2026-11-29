@@ -1,0 +1,187 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 6,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/uniform",
+      "pos": [
+        35,
+        45
+      ],
+      "properties": {
+        "name": "offset_x",
+        "type": "float"
+      },
+      "outputs": [
+        {
+          "name": "x offset",
+          "type": "float",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "input/attribute",
+      "pos": [
+        35,
+        155
+      ],
+      "properties": {
+        "name": "coord",
+        "type": "vec2"
+      },
+      "outputs": [
+        {
+          "name": "uv",
+          "type": "vec2",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "utils/snippet",
+      "title": "Tilt the panel with UV",
+      "pos": [
+        270,
+        45
+      ],
+      "properties": {
+        "type": "vec3",
+        "code": "C = vec3(A + 0.4 * (B.y - 0.5), 0.0, 0.0)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "vec3",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "output/vertex",
+      "pos": [
+        557,
+        45
+      ],
+      "inputs": [
+        {
+          "name": "offset",
+          "type": "vec3",
+          "link": 3
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "const/const",
+      "pos": [
+        270,
+        230
+      ],
+      "properties": {
+        "type": "vec4",
+        "value": [
+          0.23,
+          0.61,
+          0.55,
+          1
+        ]
+      },
+      "outputs": [
+        {
+          "name": "color",
+          "type": "vec4",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "output/fragcolor",
+      "pos": [
+        557,
+        230
+      ],
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 4
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "float"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "vec2"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "vec3"
+    ],
+    [
+      4,
+      5,
+      0,
+      6,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "properties": [
+    {
+      "name": "offset_x",
+      "type": "float",
+      "value": 0.9
+    }
+  ],
+  "extra": {
+    "label": "Shifted Panel"
+  },
+  "version": 0.4
+}

@@ -1,0 +1,143 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "extra": {
+    "label": "Planar Reflection"
+  },
+  "properties": [
+    {
+      "name": "reflection_shift",
+      "type": "vec2",
+      "value": [
+        0,
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/planar_reflection",
+      "pos": [
+        300,
+        65
+      ],
+      "properties": {
+        "axis": "Z",
+        "resolution": 128
+      },
+      "inputs": [
+        {
+          "name": "distortion",
+          "type": "vec2",
+          "link": 1
+        },
+        {
+          "name": "fallback",
+          "type": "vec4",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "vec4",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "const/const",
+      "pos": [
+        40,
+        165
+      ],
+      "properties": {
+        "type": "vec4",
+        "value": [
+          0.25,
+          0.125,
+          0.0625,
+          1
+        ]
+      },
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec4",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "input/uniform",
+      "pos": [
+        40,
+        65
+      ],
+      "properties": {
+        "name": "reflection_shift",
+        "type": "vec2"
+      },
+      "outputs": [
+        {
+          "name": "reflection_shift",
+          "type": "vec2",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "output/fragcolor",
+      "pos": [
+        565,
+        65
+      ],
+      "inputs": [
+        {
+          "name": "color",
+          "type": "vec4",
+          "link": 3
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      3,
+      0,
+      1,
+      0,
+      "vec2"
+    ],
+    [
+      2,
+      2,
+      0,
+      1,
+      1,
+      "vec4"
+    ],
+    [
+      3,
+      1,
+      0,
+      4,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": []
+}

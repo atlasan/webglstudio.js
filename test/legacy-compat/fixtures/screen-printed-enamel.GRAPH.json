@@ -1,0 +1,462 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 11,
+  "last_link_id": 9,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/time",
+      "title": "Elapsed time",
+      "pos": [
+        50,
+        65
+      ],
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {}
+    },
+    {
+      "id": 2,
+      "type": "const/const",
+      "title": "Animation speed",
+      "pos": [
+        50,
+        155
+      ],
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "float",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "type": "float",
+        "value": 0.5
+      }
+    },
+    {
+      "id": 3,
+      "type": "math/operation",
+      "title": "Scale elapsed time",
+      "pos": [
+        270,
+        85
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "operation": "*"
+      }
+    },
+    {
+      "id": 4,
+      "type": "input/rand",
+      "title": "Random blue channel",
+      "pos": [
+        270,
+        225
+      ],
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {}
+    },
+    {
+      "id": 5,
+      "type": "math/noise",
+      "title": "Enamel grain",
+      "pos": [
+        270,
+        330
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "out",
+          "type": "float,vec2,vec3,vec4",
+          "link": null
+        },
+        {
+          "name": "scale",
+          "type": "float",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "type": "noise",
+        "scale": 3
+      }
+    },
+    {
+      "id": 6,
+      "type": "utils/snippet",
+      "title": "Grain brightness",
+      "pos": [
+        490,
+        305
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 5
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "float",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "type": "float",
+        "code": "C = 0.5 + 0.35 * A"
+      }
+    },
+    {
+      "id": 7,
+      "type": "const/vec4",
+      "title": "Surface color",
+      "pos": [
+        710,
+        115
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "xyzw",
+          "type": "vec4",
+          "link": null
+        },
+        {
+          "name": "xyz",
+          "type": "vec3",
+          "link": null
+        },
+        {
+          "name": "x",
+          "type": "float",
+          "link": 6
+        },
+        {
+          "name": "y",
+          "type": "float",
+          "link": 3
+        },
+        {
+          "name": "z",
+          "type": "float",
+          "link": 4
+        },
+        {
+          "name": "w",
+          "type": "float",
+          "link": null
+        },
+        {
+          "name": "xy",
+          "type": "vec2",
+          "link": null
+        },
+        {
+          "name": "yz",
+          "type": "vec2",
+          "link": null
+        },
+        {
+          "name": "zw",
+          "type": "vec2",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "xyzw",
+          "type": "vec4",
+          "links": [
+            7
+          ]
+        },
+        {
+          "name": "xyz",
+          "type": "vec3",
+          "links": []
+        },
+        {
+          "name": "x",
+          "type": "float",
+          "links": []
+        },
+        {
+          "name": "y",
+          "type": "float",
+          "links": []
+        },
+        {
+          "name": "z",
+          "type": "float",
+          "links": []
+        },
+        {
+          "name": "xy",
+          "type": "vec2",
+          "links": []
+        },
+        {
+          "name": "yz",
+          "type": "vec2",
+          "links": []
+        },
+        {
+          "name": "zw",
+          "type": "vec2",
+          "links": []
+        }
+      ],
+      "properties": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      }
+    },
+    {
+      "id": 8,
+      "type": "output/fragcolor",
+      "title": "Fragment Color",
+      "pos": [
+        955,
+        125
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 7
+        }
+      ],
+      "outputs": [],
+      "properties": {}
+    },
+    {
+      "id": 9,
+      "type": "const/const",
+      "title": "Screen coverage",
+      "pos": [
+        50,
+        510
+      ],
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "float",
+          "links": [
+            8
+          ]
+        }
+      ],
+      "properties": {
+        "type": "float",
+        "value": 0.5
+      }
+    },
+    {
+      "id": 10,
+      "type": "math/dither",
+      "title": "Screen-door mask",
+      "pos": [
+        270,
+        510
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "in",
+          "type": "float,vec2,vec3,vec4",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "properties": {}
+    },
+    {
+      "id": 11,
+      "type": "output/discard",
+      "title": "Cut away unlit pixels",
+      "pos": [
+        490,
+        510
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "v",
+          "type": "float,vec2,vec3,vec4",
+          "link": 9
+        },
+        {
+          "name": "min",
+          "type": "float",
+          "link": null
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "min_value": 0.5
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "float"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "float"
+    ],
+    [
+      3,
+      3,
+      0,
+      7,
+      3,
+      "float"
+    ],
+    [
+      4,
+      4,
+      0,
+      7,
+      4,
+      "float"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      0,
+      "float"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      2,
+      "float"
+    ],
+    [
+      7,
+      7,
+      0,
+      8,
+      0,
+      "vec4"
+    ],
+    [
+      8,
+      9,
+      0,
+      10,
+      0,
+      "float"
+    ],
+    [
+      9,
+      10,
+      0,
+      11,
+      0,
+      "float"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "properties": [],
+  "extra": {
+    "label": "Screen-Printed Enamel"
+  },
+  "version": 0.4
+}

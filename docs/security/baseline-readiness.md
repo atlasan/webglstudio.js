@@ -28,7 +28,7 @@ For static hosting, serve the `editor/` tree and omit the file-server backend an
 From the repository root, use Node.js 22, Chromium or Chrome, and PHP CLI.
 
 ```sh
-WGL_CHROMIUM=/path/to/chromium node test/legacy-compat/verify.mjs
+WGL_CHROMIUM=/path/to/chromium node test/legacy-compat/baseline.mjs
 npm ci --prefix serverapps/mitsuba --ignore-scripts
 node --test test/mitsuba/*.test.cjs
 git ls-files -z 'serverapps/*.php' | xargs -0 -n 1 php -l
@@ -38,5 +38,5 @@ Set `WGL_CLASSIC` to the generated classic-script bundle to test both LiteGraph 
 
 ## Branch alignment
 
-- `master` is Atlasan’s merged baseline. `master_PR` identifies the reviewed proposal already merged into it. Original upstream `master` was at `9a215de` at review time.
-- [PR #2](https://github.com/atlasan/webglstudio.js/pull/2) merged this review, the ZIP dependency update, LAN defaults, and baseline tests into Atlasan `master`. The Shader Graph and depth-effects work has its own branch and compatibility scope. Keep LiteGraph adoption and nunuStudio validation separate from the baseline release.
+- `master` is Atlasan’s merged baseline. [PR #1](https://github.com/atlasan/webglstudio.js/pull/1) records the original reviewed proposal. Original upstream `master` was at `9a215de` at review time.
+- [PR #2](https://github.com/atlasan/webglstudio.js/pull/2) merged this review, the ZIP dependency update, LAN defaults, and baseline tests into Atlasan `master`. The Shader Graph and depth-effects work has its own [local compatibility suite](../../test/legacy-compat/README.md). The editor supports the bundled LiteGraph and an optional generated classic-script build.

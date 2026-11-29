@@ -1,0 +1,178 @@
+{
+  "last_node_id": 4,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "title": "Film chart",
+      "pos": [
+        60,
+        80
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() { vec3 bands = vec3(step(0.35, v_coord.x), v_coord.y, step(0.68, v_coord.x)); gl_FragColor = vec4(0.16 + bands * vec3(0.65, 0.6, 0.47), 0.72); }",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/fxstack",
+      "pos": [
+        345,
+        105
+      ],
+      "mode": 0,
+      "properties": {
+        "intensity": 1,
+        "preserve_aspect": true
+      },
+      "inputs": [
+        {
+          "name": "Color",
+          "type": "Texture",
+          "link": 1
+        },
+        {
+          "name": "Depth",
+          "type": "Texture",
+          "link": 4
+        },
+        {
+          "name": "Intensity",
+          "type": "number",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Final",
+          "type": "texture",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "stack": {
+        "fx": [
+          {
+            "name": "brightness_contrast",
+            "brightness": 1.22,
+            "contrast": 1.12
+          },
+          {
+            "name": "gamma",
+            "Gamma": 1.65
+          },
+          {
+            "name": "lens",
+            "lens_k": -0.31,
+            "lens_kcube": 0.14,
+            "lens_scale": 1.15
+          },
+          {
+            "name": "image",
+            "image_texture": "painted-tiles",
+            "image_alpha": 0.36,
+            "image_scale": [
+              1,
+              1
+            ]
+          },
+          {
+            "name": "invert"
+          }
+        ],
+        "apply_fxaa": false
+      }
+    },
+    {
+      "id": 3,
+      "type": "texture/preview",
+      "pos": [
+        620,
+        110
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "link": 2
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": 4,
+      "type": "texture/shader",
+      "title": "Film chart depth",
+      "pos": [
+        60,
+        270
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() { gl_FragColor = vec4(vec3(0.75 + 0.2 * v_coord.x), 1.0); }",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            4
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "texture"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "texture"
+    ],
+    [
+      4,
+      4,
+      0,
+      2,
+      1,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Film Grade Stack"
+  },
+  "version": 0.4
+}

@@ -7,6 +7,7 @@ var ExportModule = {
 		"js/extra/gl-matrix-min.js",
 		"js/extra/litegl.js",
 		"js/extra/litegraph.js",
+		"js/extra/shader-material-nodes.js",
 		"js/extra/Canvas2DtoWebGL.js",
 		"js/extra/litescene.js"
 	],

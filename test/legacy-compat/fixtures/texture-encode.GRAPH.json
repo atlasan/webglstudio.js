@@ -1,0 +1,151 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        50,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    float ramp = 0.12 + 0.76 * v_coord.x;\n    gl_FragColor = vec4(ramp, ramp * 0.8, ramp * 0.6, 0.75);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/texture",
+      "pos": [
+        55,
+        300
+      ],
+      "mode": 0,
+      "properties": {
+        "name": "encode-symbols",
+        "filter": true
+      },
+      "outputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/encode",
+      "pos": [
+        310,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "enabled": true,
+        "num_row_symbols": 4,
+        "symbol_size": 8,
+        "brightness": 1,
+        "colorize": false,
+        "filter": false,
+        "invert": false,
+        "precision": 3,
+        "generate_mipmaps": false,
+        "texture": "encode-symbols"
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 1
+        },
+        {
+          "name": "Atlas",
+          "type": "Texture",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "Texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        530,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "Texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ],
+    [
+      4,
+      5,
+      0,
+      2,
+      1,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

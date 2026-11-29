@@ -1,0 +1,146 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        40,
+        130
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    vec2 uv = v_coord;\n    gl_FragColor = vec4(0.18 + 0.65 * uv.x, 0.22 + 0.54 * uv.y, 0.35 + 0.30 * uv.x * uv.y, 0.75);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "basic/const",
+      "pos": [
+        40,
+        360
+      ],
+      "mode": 0,
+      "properties": {
+        "value": 0.5
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "value",
+          "type": "number",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "fx/generic",
+      "pos": [
+        325,
+        130
+      ],
+      "mode": 0,
+      "properties": {
+        "fx": "halftone",
+        "value1": 0.25,
+        "value2": 0.75,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 1
+        },
+        {
+          "name": "value1",
+          "type": "number",
+          "link": null
+        },
+        {
+          "name": "value2",
+          "type": "number",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        635,
+        130
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 3
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "texture"
+    ],
+    [
+      4,
+      5,
+      0,
+      2,
+      2,
+      "number"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Film Lab"
+  },
+  "version": 0.4
+}

@@ -1,0 +1,179 @@
+{
+  "last_node_id": 4,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "title": "Calibration chart",
+      "pos": [
+        70,
+        80
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nuniform vec4 texSize;\nvoid main() {\n    vec2 xy = floor(gl_FragCoord.xy);\n    vec4 color = vec4(36.0, 104.0, 170.0, 205.0);\n    if (xy.x == 0.0 && xy.y == 0.0) color = vec4(4.0, 200.0, 45.0, 32.0);\n    if (xy.x == texSize.x - 1.0 && xy.y == texSize.y - 1.0) color = vec4(246.0, 18.0, 220.0, 250.0);\n    gl_FragColor = color / 255.0;\n}",
+        "width": 17,
+        "height": 5,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/shader",
+      "title": "Minimum, average, and maximum",
+      "pos": [
+        330,
+        260
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nuniform vec4 low;\nuniform vec4 high;\nuniform vec4 mean;\nvoid main() {\n    gl_FragColor = v_coord.x < 0.333333 ? low : v_coord.x < 0.666667 ? mean : high;\n}",
+        "width": 48,
+        "height": 12,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "low",
+          "type": "vec4",
+          "link": 2
+        },
+        {
+          "name": "high",
+          "type": "vec4",
+          "link": 3
+        },
+        {
+          "name": "mean",
+          "type": "vec4",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "texture/minmax",
+      "pos": [
+        330,
+        80
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "min",
+          "type": "vec4",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "max",
+          "type": "vec4",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "avg",
+          "type": "vec4",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {}
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        600,
+        260
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "link": 5
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "texture"
+    ],
+    [
+      2,
+      3,
+      0,
+      2,
+      0,
+      "vec4"
+    ],
+    [
+      3,
+      3,
+      1,
+      2,
+      1,
+      "vec4"
+    ],
+    [
+      4,
+      3,
+      2,
+      2,
+      2,
+      "vec4"
+    ],
+    [
+      5,
+      2,
+      0,
+      4,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Calibration Swatches"
+  },
+  "version": 0.4
+}

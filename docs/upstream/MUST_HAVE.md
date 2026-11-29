@@ -2,7 +2,7 @@
 
 **Target** [jagenjo/webglstudio.js](https://github.com/jagenjo/webglstudio.js) `master` at `9a215de`
 
-**Review branch** `master_PR`
+**Review** [Merged PR #1](https://github.com/atlasan/webglstudio.js/pull/1)
 
 WebGLStudio's original repository is archived. This proposal records a small maintenance set that can be reviewed on the fork or considered upstream if the original repository reopens.
 
@@ -18,7 +18,7 @@ WebGLStudio's original repository is archived. This proposal records a small mai
 Run the browser smoke check from the repository root with Node and Chromium.
 
 ```sh
-WGL_CHROMIUM=/path/to/chromium node test/legacy-compat/verify.mjs
+WGL_CHROMIUM=/path/to/chromium node test/legacy-compat/baseline.mjs
 ```
 
 The check covers the editor, a saved scene and external graph, camera orbit, graph input and inspector behavior, shared WebGL rendering, desktop and mobile playback, trusted and untrusted scene redirects, and the ZIP exported by the editor. Set `WGL_CLASSIC` to a generated classic-script bundle to run the same checks with it as well. The repository ships the original bundled LiteGraph.

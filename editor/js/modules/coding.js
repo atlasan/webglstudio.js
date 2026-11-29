@@ -909,7 +909,8 @@ void main() {\n\
         gl_FragData[0] = color;\n\
     #else\n\
         gl_FragColor = color;\n\
-    #endif}\n\
+    #endif\n\
+}\n\
 \n\
 ";
 
@@ -1137,8 +1138,6 @@ uniform float u_time;\n\
 uniform vec4 u_viewport;\n\
 uniform float u_point_size;\n\
 \n\
-//camera\n\
-uniform vec3 u_camera_eye;\n\
 void main() {\n\
 	\n\
 	vec4 vertex4 = vec4(a_vertex,1.0);\n\

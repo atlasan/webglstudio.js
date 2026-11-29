@@ -1,0 +1,275 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixture": {
+    "name": "hangar-light.GRAPH.json",
+    "sha256": "687d56ba1ca6e5ad269ed7bc4b692fb1a5e33949b25e4015db54ffe22ab32458"
+  },
+  "liteSceneSha256": "900cbf5f7de9f6ed64dddc21192c2c4e4fa9ac3f7c271a00ac7f390527b19063",
+  "sharedFragmentSha256": "44d747dc373629467523ab5e0621b3865d1c9bbfd4ac9b33cd44a5c0e21f5cfc",
+  "sampleColumns": [
+    12,
+    31,
+    51
+  ],
+  "sampleRow": 16,
+  "maxChannelDelta": {
+    "initial": 3,
+    "edited": 8,
+    "reopened": 8,
+    "spot": 8,
+    "clear": 0
+  },
+  "nunuStudio": {
+    "passed": 43,
+    "matchedFixtureFocusedCheck": true,
+    "samples": {
+      "initial": [
+        [
+          42,
+          49,
+          58,
+          191
+        ],
+        [
+          35,
+          46,
+          58,
+          191
+        ],
+        [
+          42,
+          49,
+          58,
+          191
+        ]
+      ],
+      "edited": [
+        [
+          92,
+          68,
+          55,
+          191
+        ],
+        [
+          74,
+          61,
+          56,
+          191
+        ],
+        [
+          92,
+          68,
+          55,
+          191
+        ]
+      ],
+      "reopened": [
+        [
+          92,
+          68,
+          55,
+          191
+        ],
+        [
+          74,
+          61,
+          56,
+          191
+        ],
+        [
+          92,
+          68,
+          55,
+          191
+        ]
+      ],
+      "spot": [
+        [
+          44,
+          49,
+          58,
+          191
+        ],
+        [
+          74,
+          61,
+          56,
+          191
+        ],
+        [
+          44,
+          49,
+          58,
+          191
+        ]
+      ],
+      "basic": [
+        [
+          92,
+          68,
+          55,
+          191
+        ],
+        [
+          74,
+          61,
+          56,
+          191
+        ],
+        [
+          92,
+          68,
+          55,
+          191
+        ]
+      ],
+      "clear": [
+        [
+          92,
+          68,
+          55,
+          191
+        ],
+        [
+          150,
+          91,
+          51,
+          191
+        ],
+        [
+          92,
+          68,
+          55,
+          191
+        ]
+      ],
+      "bypass": true
+    }
+  },
+  "webglstudio": {
+    "runtimes": {
+      "bundled": {
+        "sha256": "b7fb44994e4b4a08bb33fcaa79d4e26487f76b52c29b801583c90dc25366b940",
+        "suites": {
+          "code": "pass",
+          "shader": "pass",
+          "texture": "pass",
+          "integration": "pass"
+        }
+      },
+      "classic": {
+        "sha256": "14ad638328c40b341021123a41f910e9cbec7307f7b6bb26d4de262cd7c9438d",
+        "suites": {
+          "code": "pass",
+          "shader": "pass",
+          "texture": "pass",
+          "integration": "pass"
+        }
+      }
+    },
+    "samples": {
+      "initial": [
+        [
+          42,
+          49,
+          58,
+          191
+        ],
+        [
+          32,
+          45,
+          58,
+          191
+        ],
+        [
+          42,
+          49,
+          58,
+          191
+        ]
+      ],
+      "edited": [
+        [
+          92,
+          68,
+          55,
+          191
+        ],
+        [
+          66,
+          58,
+          56,
+          191
+        ],
+        [
+          92,
+          68,
+          55,
+          191
+        ]
+      ],
+      "reopened": [
+        [
+          92,
+          68,
+          55,
+          191
+        ],
+        [
+          66,
+          58,
+          56,
+          191
+        ],
+        [
+          92,
+          68,
+          55,
+          191
+        ]
+      ],
+      "spot": [
+        [
+          39,
+          47,
+          58,
+          191
+        ],
+        [
+          66,
+          58,
+          56,
+          191
+        ],
+        [
+          39,
+          47,
+          58,
+          191
+        ]
+      ],
+      "clear": [
+        [
+          92,
+          68,
+          55,
+          191
+        ],
+        [
+          150,
+          91,
+          51,
+          191
+        ],
+        [
+          92,
+          68,
+          55,
+          191
+        ]
+      ],
+      "bypass": true
+    }
+  }
+}

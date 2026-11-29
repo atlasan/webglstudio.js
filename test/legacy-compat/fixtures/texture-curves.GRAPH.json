@@ -1,0 +1,158 @@
+{
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        50,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    gl_FragColor = vec4(v_coord.x, v_coord.y, 0.25, 0.75);\n}",
+        "width": 64,
+        "height": 16,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/curve",
+      "pos": [
+        295,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "precision": 3,
+        "split_channels": false
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "type": "Texture",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "size": [
+        240,
+        235
+      ],
+      "curves": {
+        "RGB": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0.3
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "R": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "G": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "B": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        610,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "Texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

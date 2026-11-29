@@ -1,0 +1,134 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/webcam",
+      "pos": [
+        70,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "texture_name": ":camera-feed",
+        "facingMode": "user"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "Webcam",
+          "type": "texture",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "links": null
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "links": null
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/copy",
+      "pos": [
+        320,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "size": 0,
+        "precision": 3,
+        "generate_mipmaps": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        570,
+        125
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "link": 3
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": 5,
+      "type": "texture/texture",
+      "pos": [
+        65,
+        325
+      ],
+      "mode": 0,
+      "properties": {
+        "name": ":camera-feed",
+        "filter": true
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "links": null
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Camera Feed"
+  },
+  "version": 0.4
+}

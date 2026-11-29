@@ -1,0 +1,151 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        50,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    vec2 uv = v_coord;\n    float grain = mod(floor(64.0 * uv.x) + 2.0 * floor(32.0 * uv.y), 5.0) / 5.0;\n    gl_FragColor = vec4(uv.x * uv.x, uv.y * uv.y, 0.25 * grain + 0.4 * uv.x + 0.2 * uv.y, 0.75);\n}",
+        "width": 64,
+        "height": 32,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/lensfx",
+      "pos": [
+        275,
+        100
+      ],
+      "mode": 0,
+      "properties": {
+        "factor": 0,
+        "enabled": true,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "type": "Texture",
+          "link": 4
+        },
+        {
+          "name": "f",
+          "type": "number",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/kuwahara",
+      "pos": [
+        495,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "radius": 3,
+        "intensity": 0
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Filtered",
+          "type": "Texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        720,
+        100
+      ],
+      "flags": {},
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    }
+  ],
+  "links": [
+    [
+      4,
+      1,
+      0,
+      5,
+      0,
+      "Texture"
+    ],
+    [
+      1,
+      5,
+      0,
+      2,
+      0,
+      "Texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

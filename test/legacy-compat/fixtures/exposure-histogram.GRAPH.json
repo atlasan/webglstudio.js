@@ -1,0 +1,187 @@
+{
+  "last_node_id": 7,
+  "last_link_id": 6,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "pos": [
+        50,
+        105
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    vec3 dark = vec3(0.0, 0.252, 0.503);\n    vec3 light = vec3(1.0, 0.751, 0.252);\n    gl_FragColor = vec4(mix(dark, light, step(0.5, v_coord.x)), 1.0);\n}",
+        "width": 512,
+        "height": 256,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "links": [
+            1
+          ],
+          "type": "texture"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "basic/boolean",
+      "pos": [
+        50,
+        260
+      ],
+      "mode": 0,
+      "properties": {
+        "value": true
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "value",
+          "links": [
+            6
+          ],
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/histogram",
+      "pos": [
+        320,
+        105
+      ],
+      "mode": 0,
+      "properties": {
+        "enabled": true,
+        "show_overlay": true,
+        "scale": 0.003,
+        "position": [
+          0.125,
+          0.125
+        ],
+        "size": [
+          0.75,
+          0.75
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "link": 1,
+          "type": "texture"
+        },
+        {
+          "name": "enabled",
+          "link": 6,
+          "type": "boolean"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "links": [
+            5
+          ],
+          "type": "texture"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/shader",
+      "pos": [
+        560,
+        105
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nuniform sampler2D source;\nvoid main() {\n    gl_FragColor = vec4(texture2D(source, v_coord).rgb / 256.0, 1.0);\n}",
+        "width": 256,
+        "height": 1,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "source",
+          "link": 5,
+          "type": "texture"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "links": [
+            3
+          ],
+          "type": "texture"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        815,
+        100
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "link": 3,
+          "type": "texture"
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      5,
+      0,
+      "texture"
+    ],
+    [
+      6,
+      7,
+      0,
+      5,
+      1,
+      "boolean"
+    ],
+    [
+      5,
+      5,
+      0,
+      2,
+      0,
+      "texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Exposure Histogram"
+  },
+  "version": 0.4
+}

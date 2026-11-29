@@ -1,0 +1,214 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixture": {
+    "name": "copper-finish.GRAPH.json",
+    "sha256": "f9524e4655ce0be814ddd454bb724016a017e2d9efa581227c5cdab9c32ddf1b"
+  },
+  "liteSceneSha256": "3685e5dcdc8b1c12edc690f1a9b9f607039ece3318fb5367708b9d31c2012b9d",
+  "nunuStudio": {
+    "passed": 63,
+    "reopenedUniformControls": "pass",
+    "copperFinish": {
+      "initial": [
+        67,
+        30,
+        12,
+        255
+      ],
+      "metallic": [
+        122,
+        49,
+        13,
+        255
+      ],
+      "edited": [
+        24,
+        10,
+        2,
+        255
+      ],
+      "reopened": [
+        24,
+        10,
+        2,
+        255
+      ]
+    },
+    "uniformUndoRedo": "pass"
+  },
+  "webglstudio": {
+    "bundled": {
+      "sha256": "b7fb44994e4b4a08bb33fcaa79d4e26487f76b52c29b801583c90dc25366b940",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "copperFinish": {
+        "initial": [
+          67,
+          30,
+          12,
+          255
+        ],
+        "metallic": [
+          122,
+          49,
+          13,
+          255
+        ],
+        "edited": [
+          24,
+          10,
+          2,
+          255
+        ],
+        "reopened": [
+          24,
+          10,
+          2,
+          255
+        ],
+        "exported": [
+          24,
+          10,
+          2,
+          255
+        ]
+      },
+      "tunedExport": {
+        "initial": [
+          24,
+          10,
+          2,
+          255
+        ],
+        "edited": [
+          67,
+          30,
+          12,
+          255
+        ],
+        "reopened": [
+          67,
+          30,
+          12,
+          255
+        ],
+        "steps": [
+          [
+            122,
+            49,
+            13,
+            255
+          ],
+          [
+            67,
+            30,
+            12,
+            255
+          ]
+        ],
+        "exported": [
+          67,
+          30,
+          12,
+          255
+        ]
+      }
+    },
+    "classic": {
+      "sha256": "7d577061c679c7db22111ea7bc371eb610f94c00f66d40eb48f1ee0e90fbee59",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "copperFinish": {
+        "initial": [
+          67,
+          30,
+          12,
+          255
+        ],
+        "metallic": [
+          122,
+          49,
+          13,
+          255
+        ],
+        "edited": [
+          24,
+          10,
+          2,
+          255
+        ],
+        "reopened": [
+          24,
+          10,
+          2,
+          255
+        ],
+        "exported": [
+          24,
+          10,
+          2,
+          255
+        ]
+      },
+      "tunedExport": {
+        "initial": [
+          24,
+          10,
+          2,
+          255
+        ],
+        "edited": [
+          67,
+          30,
+          12,
+          255
+        ],
+        "reopened": [
+          67,
+          30,
+          12,
+          255
+        ],
+        "steps": [
+          [
+            122,
+            49,
+            13,
+            255
+          ],
+          [
+            67,
+            30,
+            12,
+            255
+          ]
+        ],
+        "exported": [
+          67,
+          30,
+          12,
+          255
+        ]
+      }
+    }
+  },
+  "portableExports": {
+    "authored": {
+      "sha256": "b6a5d0b6d5898d1f2677f89b4f652851a33667eeffd010589dd681beb3ee3f82",
+      "runtimeParity": "pass"
+    },
+    "tuned": {
+      "sha256": "f654cbd2bfd550e6de792df01bfaab9be4a5dc1aeef6a3f28014b3cb2a18786e",
+      "runtimeParity": "pass"
+    }
+  }
+}

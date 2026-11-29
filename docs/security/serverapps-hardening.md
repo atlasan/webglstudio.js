@@ -1,6 +1,6 @@
 # Server apps hardening
 
-Fixes for findings S1, S2, S3 and S5 of the initial audit (`docs/audit/ASSESSMENT.md` on branch `audit/initial-assessment`).
+Fixes for findings S1, S2, S3 and S5 of the initial audit (`docs/audit/ASSESSMENT.md` on commit `8b459d9`).
 S4 (remote scenes running scripts in the editor) is in the editor, not the server apps, and is tracked separately.
 
 ## `serverapps/project_deployer/deployer.php` (S1, S2)

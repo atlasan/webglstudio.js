@@ -142,7 +142,8 @@ var ShadersModule = {
 
 		function inner_onBulletDragStart(e)
 		{
-			e.dataTransfer.setData("nodetype","shader/uniform");
+			var type = LiteGraph.registered_node_types["shader::input/uniform"] ? "shader::input/uniform" : "input/uniform";
+			e.dataTransfer.setData("nodetype", type);
 			e.dataTransfer.setData("propname","name");
 			var name = e.target.dataset["propname"];
 			e.dataTransfer.setData("propvalue", name );
@@ -167,15 +168,16 @@ var ShadersModule = {
 	//called from Core when droping into the WebGLCanvas
 	onItemDrop: function(e)
 	{
-		e.preventDefault();
-		e.stopPropagation();
-		e.stopImmediatePropagation();
-
 		var graph = this.graph;
-		if(!graph)
+		if(!this.enabled || !graph || !e.dataTransfer)
 			return;
 
 		var nodetype = e.dataTransfer.getData("nodetype");
+		if(nodetype !== "input/uniform" && nodetype !== "shader::input/uniform")
+			return;
+		e.preventDefault();
+		e.stopPropagation();
+		e.stopImmediatePropagation();
 		var graphnode = LiteGraph.createNode( nodetype );
 		if(!graphnode)
 		{
@@ -185,8 +187,13 @@ var ShadersModule = {
 
 		var prop_name = e.dataTransfer.getData("propname");
 		var prop_value = e.dataTransfer.getData("propvalue");
-		if(prop_name)
-			graphnode.setProperty(prop_name, prop_value);
+		var definition = this.material.graphcode.getProperty(prop_value);
+		if(!definition || prop_name !== "name")
+			return;
+		graphnode.setProperty("name", definition.name);
+		graphnode.setProperty("type", definition.type);
+		graphnode.outputs[0].type = definition.type === "texture" ? "sampler2D" :
+			definition.type === "cubemap" ? "samplerCube" : definition.type;
 
 		var s = Math.floor(LiteGraph.NODE_TITLE_HEIGHT * 0.5);
 		this.graphcanvas.adjustMouseEvent(e);
@@ -206,10 +213,10 @@ var ShadersModule = {
 
 	editGraph: function( material, options )
 	{
-		this.material = material;
-		var graphcode = material.graphcode;
-		if(!graphcode)
+		var graphcode = material && material.graphcode;
+		if(!graphcode || graphcode.type !== LS.GraphCode.SHADER_GRAPH)
 			return;
+		this.material = material;
 		this.graph = graphcode.graph;
 		this.graphcanvas.setGraph( this.graph );
 		this.graphcanvas._material = material;
@@ -221,13 +228,61 @@ var ShadersModule = {
 
 	onNewGraph: function()
 	{
-		//Create Material
-
-		//Request Graph
+		var that = this;
+		DriveModule.showSelectFolderFilenameDialog(null, function(folder, filename, fullpath) {
+			if(LS.RM.getResource(fullpath))
+				return LiteGUI.alert("A resource already uses that name.");
+			var graphcode = LS.GraphMaterial.createGraphCode();
+			LS.RM.registerResource( fullpath, graphcode );
+			that.editGraph( new LS.GraphMaterial({ filename: fullpath }) );
+		}, { button: "Create", filename: "shader.GRAPH.json", extension: "GRAPH.json", allow_no_folder: true });
 	},
 
 	onOpenGraph: function()
 	{
+		var that = this;
+		var dialog = EditorModule.showSelectResource({ type: "Graph", on_load: open });
+		var input = document.createElement("input");
+		input.type = "file";
+		input.accept = ".json,application/json";
+		input.setAttribute("aria-label", "Open local shader graph");
+		dialog.add(input);
+		input.addEventListener("change", async function() {
+			var file = input.files[0];
+			if(!file)
+				return;
+			try {
+				var data = JSON.parse( await file.text() );
+				if(data.object_class !== "GraphCode" || data.type !== LS.GraphCode.SHADER_GRAPH || !Array.isArray(data.nodes))
+					throw new Error("Choose a WebGLStudio shader graph.");
+				var existing = LS.RM.getResource(file.name);
+				if(existing && existing.type !== LS.GraphCode.SHADER_GRAPH)
+					throw new Error("A different resource already uses that name.");
+				if(existing)
+				{
+					existing.setData(data);
+					LS.RM.resourceModified(existing);
+					open(existing);
+				}
+				else
+					LS.RM.processResource( file.name, JSON.stringify(data), {}, function(path, resource) { open(resource); } );
+				dialog.close();
+			}
+			catch(error) {
+				LiteGUI.alert(error.message);
+			}
+		});
+
+		function open(graphcode)
+		{
+			if(!graphcode || graphcode.type !== LS.GraphCode.SHADER_GRAPH)
+				return LiteGUI.alert("Choose a WebGLStudio shader graph.");
+			var material = that.material;
+			if(!material || material.graphcode !== graphcode)
+				material = new LS.GraphMaterial({ filename: graphcode.fullpath || graphcode.filename });
+			that.editGraph(material);
+			LS.GlobalScene.requestFrame();
+		}
 	},
 
 	saveGraph: function()
@@ -239,7 +294,11 @@ var ShadersModule = {
 		if(!graphcode)
 			return;
 		LS.RM.resourceModified( graphcode );
-		DriveModule.saveResource( graphcode );
+		if(ProfileModule.session && LS.RM.getFolder(graphcode.fullpath || graphcode.filename))
+			DriveModule.saveResource( graphcode );
+		else
+			LiteGUI.downloadFile( LS.RM.getFilename(graphcode.fullpath || graphcode.filename) || "shader.GRAPH.json",
+				new Blob([graphcode.getDataToStore()], { type: "application/json" }) );
 	},
 
 	compileGraph: function()
@@ -252,8 +311,13 @@ var ShadersModule = {
 			return;
 		graphcode.graph._version++;
 		LS.RM.resourceModified( graphcode );
+		this.material.updatePropertiesFromGraph();
+		LS.GlobalScene.requestFrame();
 
-	},	
+		var shader_code = this.material.getShaderCode();
+		if(!shader_code || !shader_code.getShader("color"))
+			LiteGUI.alert("The material graph could not compile. Check the graph output and the console.");
+	},
 
 	showCode: function()
 	{
@@ -262,7 +326,11 @@ var ShadersModule = {
 		var graphcode = this.graph._graphcode;
 		if(!graphcode)
 			return;
-		EditorModule.checkCode( graphcode.getShaderCode( true ), "Shader Code" );
+		var code = graphcode.getShaderCode( true );
+		if(code)
+			EditorModule.checkCode( code, "Shader Code" );
+		else
+			LiteGUI.alert("The material graph has no shader output.");
 	},
 
 	onShowNodePanel: function( node )

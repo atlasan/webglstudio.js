@@ -1047,11 +1047,10 @@ LiteGUI.Inspector.prototype.addGraph = function( name, value, options )
 
 		DriveModule.showSelectFolderFilenameDialog(null, function( folder, filename, fullpath ){
 			//GraphModule.editInstanceGraph( resource );
-			var graphcode = new LS.GraphCode();
+			var graphcode = options.graph_type == LS.GraphCode.SHADER_GRAPH ?
+				LS.GraphMaterial.createGraphCode() : new LS.GraphCode();
 			if(options.graph_type)
 				graphcode.type = options.graph_type;
-			if( graphcode.type == LS.GraphCode.SHADER_GRAPH && LS.MaterialClasses.GraphMaterial.default_graph )
-				graphcode.graph.configure( LS.MaterialClasses.GraphMaterial.default_graph );
 			LS.RM.registerResource( fullpath, graphcode );
 			if(options.callback)
 				options.callback( fullpath, graphcode );

@@ -1,0 +1,369 @@
+{
+  "last_node_id": 11,
+  "last_link_id": 9,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/color",
+      "pos": [
+        40,
+        80
+      ],
+      "mode": 0,
+      "properties": {
+        "color": [
+          0.8,
+          0.8,
+          0.8,
+          1
+        ],
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/average",
+      "pos": [
+        215,
+        80
+      ],
+      "mode": 0,
+      "properties": {
+        "use_previous_frame": false,
+        "high_quality": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tex",
+          "type": "Texture",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "avg",
+          "type": "vec4",
+          "links": [
+            9
+          ]
+        },
+        {
+          "name": "lum",
+          "type": "number",
+          "links": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "texture/temporal_smooth",
+      "pos": [
+        410,
+        80
+      ],
+      "mode": 0,
+      "properties": {
+        "factor": 0.5
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "type": "Texture",
+          "link": 2
+        },
+        {
+          "name": "factor",
+          "type": "number",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "texture/linear_avg_smooth",
+      "pos": [
+        620,
+        80
+      ],
+      "mode": 0,
+      "properties": {
+        "samples": 4,
+        "frames_interval": 2
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "avg",
+          "type": "Texture",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "array",
+          "type": "Texture",
+          "links": [
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "texture/color",
+      "pos": [
+        590,
+        290
+      ],
+      "mode": 0,
+      "properties": {
+        "color": [
+          0.08,
+          0.04,
+          0.02,
+          0.75
+        ],
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/tonemapping",
+      "pos": [
+        840,
+        180
+      ],
+      "mode": 0,
+      "properties": {
+        "precision": 3,
+        "enabled": true,
+        "scale": 1,
+        "gamma": 1,
+        "average_lum": 1,
+        "lum_white": 1
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "type": "Texture",
+          "link": 4
+        },
+        {
+          "name": "avg",
+          "type": "number,Texture",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        1070,
+        180
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 6
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    },
+    {
+      "id": 9,
+      "type": "basic/watch",
+      "pos": [
+        420,
+        248
+      ],
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "name": "value",
+          "type": 0,
+          "link": 7
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": 10,
+      "type": "texture/preview",
+      "pos": [
+        840,
+        400
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 8
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": 11,
+      "type": "basic/watch",
+      "pos": [
+        420,
+        302
+      ],
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "name": "value",
+          "type": 0,
+          "link": 9
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      5,
+      0,
+      "Texture"
+    ],
+    [
+      2,
+      5,
+      0,
+      6,
+      0,
+      "Texture"
+    ],
+    [
+      3,
+      6,
+      0,
+      7,
+      0,
+      "Texture"
+    ],
+    [
+      4,
+      8,
+      0,
+      2,
+      0,
+      "Texture"
+    ],
+    [
+      5,
+      7,
+      0,
+      2,
+      1,
+      "Texture"
+    ],
+    [
+      6,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ],
+    [
+      7,
+      5,
+      2,
+      9,
+      0,
+      "number"
+    ],
+    [
+      8,
+      7,
+      1,
+      10,
+      0,
+      "Texture"
+    ],
+    [
+      9,
+      5,
+      1,
+      11,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

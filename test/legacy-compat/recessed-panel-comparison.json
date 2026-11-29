@@ -1,0 +1,105 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixture": {
+    "name": "recessed-panel.GRAPH.json",
+    "sha256": "7fc5076020358ef3a9f420403f4f4985c40a409a2f68d3688ee0adfe610a9665"
+  },
+  "liteSceneSha256": "1bf5995eb76421f9af65ceb59a9f2c7b1d8ec7e1ffe9eee3010f2a25a8634a74",
+  "sharedFragmentSha256": "dc1a56bb3986e9e70c658c5aa312cac1858080f441c1688579ad54f1532f9c8a",
+  "samples": {
+    "initial": [
+      255,
+      255,
+      255,
+      139,
+      148,
+      161,
+      185,
+      209,
+      255,
+      255,
+      255
+    ],
+    "narrow": [
+      255,
+      255,
+      255,
+      162,
+      182,
+      247,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "edited": [
+      255,
+      255,
+      255,
+      107,
+      139,
+      243,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "reopened": [
+      255,
+      255,
+      255,
+      107,
+      139,
+      243,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "orthographic": [
+      255,
+      255,
+      255,
+      115,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "bypass": true
+  },
+  "nunuStudio": {
+    "passed": 42
+  },
+  "webglstudio": {
+    "bundled": {
+      "sha256": "b7fb44994e4b4a08bb33fcaa79d4e26487f76b52c29b801583c90dc25366b940",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "matchesNunuStudio": true,
+      "stateRestored": true
+    },
+    "classic": {
+      "sha256": "14ad638328c40b341021123a41f910e9cbec7307f7b6bb26d4de262cd7c9438d",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "matchesNunuStudio": true,
+      "stateRestored": true
+    }
+  }
+}

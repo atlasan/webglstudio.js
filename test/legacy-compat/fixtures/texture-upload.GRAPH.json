@@ -1,0 +1,228 @@
+{
+  "last_node_id": 7,
+  "last_link_id": 6,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "basic/array",
+      "pos": [
+        40,
+        70
+      ],
+      "mode": 0,
+      "properties": {
+        "value": "[16,64,128,224]"
+      },
+      "inputs": [
+        {
+          "name": "",
+          "type": 0,
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "array",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "length",
+          "type": "number",
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/fromdata",
+      "pos": [
+        250,
+        70
+      ],
+      "mode": 0,
+      "properties": {
+        "width": 2,
+        "height": 2,
+        "channels": 1,
+        "precision": 3
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "type": 0,
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "Texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "graphics/image",
+      "pos": [
+        40,
+        275
+      ],
+      "mode": 0,
+      "properties": {
+        "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAF0lEQVR4nGNg+M/wH4gaGBiAtIJDwgEASJEH+8DkLloAAAAASUVORK5CYII="
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "frame",
+          "type": "image",
+          "links": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "texture/imageToTexture",
+      "pos": [
+        250,
+        275
+      ],
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "name": "Image",
+          "type": "image",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "Texture",
+          "links": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "texture/operation",
+      "pos": [
+        495,
+        158
+      ],
+      "mode": 0,
+      "properties": {
+        "precision": 3,
+        "value": 1,
+        "uvcode": "",
+        "pixelcode": "result = vec3(color.r, colorB.g, colorB.b); alpha = color4B.a;"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "Texture",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "Texture",
+          "link": 6
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "",
+          "type": "Texture",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "texture/preview",
+      "pos": [
+        710,
+        158
+      ],
+      "mode": 0,
+      "properties": {
+        "flipY": false
+      },
+      "inputs": [
+        {
+          "name": "Texture",
+          "type": "Texture",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "size": [
+        224,
+        184
+      ]
+    }
+  ],
+  "links": [
+    [
+      4,
+      1,
+      0,
+      5,
+      0,
+      "array"
+    ],
+    [
+      1,
+      5,
+      0,
+      2,
+      0,
+      "Texture"
+    ],
+    [
+      5,
+      6,
+      0,
+      7,
+      0,
+      "image"
+    ],
+    [
+      6,
+      7,
+      0,
+      2,
+      1,
+      "Texture"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      0,
+      "Texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4
+}

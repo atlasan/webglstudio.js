@@ -1,0 +1,36 @@
+{
+  "last_node_id": 2,
+  "last_link_id": 1,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "const/const",
+      "pos": [120, 120],
+      "size": [160, 160],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "outputs": [{ "name": "", "type": "vec4", "links": [1] }],
+      "properties": { "type": "vec4", "value": [0.8, 0.2, 0.1, 1] }
+    },
+    {
+      "id": 2,
+      "type": "output/fragcolor",
+      "pos": [400, 120],
+      "size": [140, 44],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [{ "name": "color", "type": "float,vec2,vec3,vec4", "link": 1 }],
+      "properties": {}
+    }
+  ],
+  "links": [[1, 1, 0, 2, 0, "vec4"]],
+  "groups": [],
+  "config": {},
+  "version": 0.4,
+  "object_class": "GraphCode",
+  "type": 2,
+  "properties": [],
+  "extra": { "label": "Authored material graph" }
+}

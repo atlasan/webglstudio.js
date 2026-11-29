@@ -1,0 +1,160 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 4,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "const/const",
+      "title": "Sloped local normal",
+      "pos": [
+        35,
+        60
+      ],
+      "properties": {
+        "type": "vec3",
+        "value": [
+          1,
+          0,
+          1
+        ]
+      },
+      "outputs": [
+        {
+          "name": "",
+          "type": "vec3",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "input/object_transform",
+      "pos": [
+        245,
+        60
+      ],
+      "inputs": [
+        {
+          "name": "local point",
+          "type": "vec3",
+          "link": null
+        },
+        {
+          "name": "local normal",
+          "type": "vec3",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "world point",
+          "type": "vec3",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "world normal",
+          "type": "vec3",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "utils/snippet",
+      "title": "Position tint and normal tint",
+      "pos": [
+        475,
+        60
+      ],
+      "properties": {
+        "type": "vec4",
+        "code": "C = vec4(\n    0.2 + 0.25 * (A.x + u_model[3].x),\n    0.1 + 0.5 * B.x,\n    0.15 + 0.25 * (u_normal_model * vec4(1.0, 0.0, 1.0, 0.0)).z,\n    1.0)"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "",
+          "link": 2
+        },
+        {
+          "name": "B",
+          "type": "",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "vec4",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "output/fragcolor",
+      "pos": [
+        775,
+        60
+      ],
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 4
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      1,
+      "vec3"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "vec3"
+    ],
+    [
+      3,
+      2,
+      1,
+      3,
+      1,
+      "vec3"
+    ],
+    [
+      4,
+      3,
+      0,
+      4,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "properties": [],
+  "extra": {
+    "label": "Transform Finish"
+  },
+  "version": 0.4
+}

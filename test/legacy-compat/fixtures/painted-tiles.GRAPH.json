@@ -1,0 +1,416 @@
+{
+  "last_node_id": 7,
+  "last_link_id": 6,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/attribute",
+      "title": "Mesh UV",
+      "pos": [
+        55,
+        135
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "vec2",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "name": "coord",
+        "type": "vec2"
+      }
+    },
+    {
+      "id": 2,
+      "type": "input/uniform",
+      "title": "Painted tiles texture",
+      "pos": [
+        55,
+        235
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "sampler2D",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "name": "tile_texture",
+        "type": "texture"
+      }
+    },
+    {
+      "id": 3,
+      "type": "texture/sampler2D",
+      "title": "Sample tiles",
+      "pos": [
+        260,
+        140
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "tex",
+          "type": "sampler2D",
+          "link": 2
+        },
+        {
+          "name": "uv",
+          "type": "vec2",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rgba",
+          "type": "vec4",
+          "links": null
+        },
+        {
+          "name": "rgb",
+          "type": "vec3",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {}
+    },
+    {
+      "id": 4,
+      "type": "input/uniform",
+      "title": "Red glaze",
+      "pos": [
+        255,
+        290
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "name": "red_level",
+        "type": "float"
+      }
+    },
+    {
+      "id": 5,
+      "type": "const/vec3",
+      "title": "Apply red glaze",
+      "pos": [
+        485,
+        125
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "xyz",
+          "type": "vec3",
+          "link": 3
+        },
+        {
+          "name": "x",
+          "type": "float",
+          "link": 4
+        },
+        {
+          "name": "y",
+          "type": "float",
+          "link": null
+        },
+        {
+          "name": "z",
+          "type": "float",
+          "link": null
+        },
+        {
+          "name": "xy",
+          "type": "vec2",
+          "link": null
+        },
+        {
+          "name": "xz",
+          "type": "vec2",
+          "link": null
+        },
+        {
+          "name": "yz",
+          "type": "vec2",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "xyz",
+          "type": "vec3",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "x",
+          "type": "float",
+          "links": null
+        },
+        {
+          "name": "y",
+          "type": "float",
+          "links": null
+        },
+        {
+          "name": "z",
+          "type": "float",
+          "links": null
+        },
+        {
+          "name": "xy",
+          "type": "vec2",
+          "links": null
+        },
+        {
+          "name": "xz",
+          "type": "vec2",
+          "links": null
+        },
+        {
+          "name": "yz",
+          "type": "vec2",
+          "links": null
+        }
+      ],
+      "properties": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      }
+    },
+    {
+      "id": 6,
+      "type": "const/vec4",
+      "title": "Opaque painted tile",
+      "pos": [
+        708,
+        125
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "xyzw",
+          "type": "vec4",
+          "link": null
+        },
+        {
+          "name": "xyz",
+          "type": "vec3",
+          "link": 5
+        },
+        {
+          "name": "x",
+          "type": "float",
+          "link": null
+        },
+        {
+          "name": "y",
+          "type": "float",
+          "link": null
+        },
+        {
+          "name": "z",
+          "type": "float",
+          "link": null
+        },
+        {
+          "name": "w",
+          "type": "float",
+          "link": null
+        },
+        {
+          "name": "xy",
+          "type": "vec2",
+          "link": null
+        },
+        {
+          "name": "yz",
+          "type": "vec2",
+          "link": null
+        },
+        {
+          "name": "zw",
+          "type": "vec2",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "xyzw",
+          "type": "vec4",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "xyz",
+          "type": "vec3",
+          "links": null
+        },
+        {
+          "name": "x",
+          "type": "float",
+          "links": null
+        },
+        {
+          "name": "y",
+          "type": "float",
+          "links": null
+        },
+        {
+          "name": "z",
+          "type": "float",
+          "links": null
+        },
+        {
+          "name": "xy",
+          "type": "vec2",
+          "links": null
+        },
+        {
+          "name": "yz",
+          "type": "vec2",
+          "links": null
+        },
+        {
+          "name": "zw",
+          "type": "vec2",
+          "links": null
+        }
+      ],
+      "properties": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      }
+    },
+    {
+      "id": 7,
+      "type": "output/fragcolor",
+      "title": "Fragment Color",
+      "pos": [
+        925,
+        125
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 6
+        }
+      ],
+      "outputs": [],
+      "properties": {}
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      1,
+      "vec2"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "sampler2D"
+    ],
+    [
+      3,
+      3,
+      1,
+      5,
+      0,
+      "vec3"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      1,
+      "float"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      1,
+      "vec3"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      0,
+      "vec4"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4,
+  "object_class": "GraphCode",
+  "type": 2,
+  "properties": [
+    {
+      "name": "tile_texture",
+      "type": "texture",
+      "value": "fixtures/painted-tiles.png"
+    },
+    {
+      "name": "red_level",
+      "type": "float",
+      "value": 0.22
+    }
+  ],
+  "extra": {
+    "label": "Painted tiles"
+  }
+}

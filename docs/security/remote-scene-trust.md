@@ -2,7 +2,7 @@
 
 ## Correction to the audit
 
-The initial audit (`docs/audit/ASSESSMENT.md`, branch `audit/initial-assessment`) blamed `index.html?scene=<url>` in `editor/js/modules/sceneStorage.js`.
+The initial audit (`docs/audit/ASSESSMENT.md`, commit `8b459d9`) blamed `index.html?scene=<url>` in `editor/js/modules/sceneStorage.js`.
 **That code is commented out upstream** (marked `/* UNSAFE */`), so the editor doesn't load scenes from the URL.
 The editor's *Scene → Load from URL* dialog is started by the user and already warns about untrusted sources.
 `mobile.html` only loads the logged-in user's own scene list.

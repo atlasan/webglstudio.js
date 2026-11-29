@@ -1,0 +1,244 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixture": {
+    "name": "studio-banner.GRAPH.json",
+    "sha256": "0979fbec4ccfa94258c0e2d2b84e2c9e8ac391cbecd275096949d71bd6c756a7"
+  },
+  "nunuStudio": {
+    "passed": 31,
+    "banner": {
+      "initial": {
+        "pixels": [
+          [
+            20,
+            31,
+            54,
+            255
+          ],
+          [
+            31,
+            173,
+            92,
+            255
+          ]
+        ],
+        "size": [
+          64,
+          32
+        ],
+        "name": ":studio-banner",
+        "foundByName": true,
+        "mipmaps": false
+      },
+      "edited": {
+        "pixels": [
+          [
+            20,
+            31,
+            54,
+            255
+          ],
+          [
+            209,
+            76,
+            41,
+            255
+          ]
+        ],
+        "size": [
+          64,
+          32
+        ],
+        "name": ":studio-banner-edited",
+        "foundByName": true,
+        "mipmaps": true
+      },
+      "reopened": {
+        "pixels": [
+          [
+            20,
+            31,
+            54,
+            255
+          ],
+          [
+            209,
+            76,
+            41,
+            255
+          ]
+        ],
+        "size": [
+          64,
+          32
+        ],
+        "name": ":studio-banner-edited",
+        "foundByName": true,
+        "mipmaps": true
+      }
+    }
+  },
+  "webglstudio": {
+    "bundled": {
+      "sha256": "cc4b6b15038fa8e77a3520e2b560cf93d3f91f61e9643930b7b2bd47a21459c0",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "banner": {
+        "initial": {
+          "pixels": [
+            [
+              20,
+              31,
+              54,
+              255
+            ],
+            [
+              31,
+              173,
+              92,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "name": ":studio-banner",
+          "foundByName": true,
+          "mipmaps": false
+        },
+        "edited": {
+          "pixels": [
+            [
+              20,
+              31,
+              54,
+              255
+            ],
+            [
+              209,
+              76,
+              41,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "name": ":studio-banner-edited",
+          "foundByName": true,
+          "mipmaps": true
+        },
+        "reopened": {
+          "pixels": [
+            [
+              20,
+              31,
+              54,
+              255
+            ],
+            [
+              209,
+              76,
+              41,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "name": ":studio-banner-edited",
+          "foundByName": true,
+          "mipmaps": true
+        }
+      }
+    },
+    "classic": {
+      "sha256": "fd913cc334c48f78070e62a4be88d8c5aab394c3379ccd497dc308effce2eb81",
+      "suites": {
+        "code": "pass",
+        "shader": "pass",
+        "texture": "pass",
+        "integration": "pass"
+      },
+      "banner": {
+        "initial": {
+          "pixels": [
+            [
+              20,
+              31,
+              54,
+              255
+            ],
+            [
+              31,
+              173,
+              92,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "name": ":studio-banner",
+          "foundByName": true,
+          "mipmaps": false
+        },
+        "edited": {
+          "pixels": [
+            [
+              20,
+              31,
+              54,
+              255
+            ],
+            [
+              209,
+              76,
+              41,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "name": ":studio-banner-edited",
+          "foundByName": true,
+          "mipmaps": true
+        },
+        "reopened": {
+          "pixels": [
+            [
+              20,
+              31,
+              54,
+              255
+            ],
+            [
+              209,
+              76,
+              41,
+              255
+            ]
+          ],
+          "size": [
+            64,
+            32
+          ],
+          "name": ":studio-banner-edited",
+          "foundByName": true,
+          "mipmaps": true
+        }
+      }
+    }
+  }
+}

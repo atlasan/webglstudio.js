@@ -1,0 +1,313 @@
+{
+  "object_class": "GraphCode",
+  "type": 2,
+  "last_node_id": 9,
+  "last_link_id": 7,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "input/attribute",
+      "title": "Horizontal UV",
+      "pos": [
+        40,
+        180
+      ],
+      "mode": 0,
+      "properties": {
+        "name": "coord",
+        "type": "vec2"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "vec2",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "utils/snippet",
+      "title": "Horizontal aperture",
+      "pos": [
+        450,
+        190
+      ],
+      "mode": 0,
+      "properties": {
+        "type": "float",
+        "code": "C = A.x + 0.25 - B"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 1
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "float",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "input/uniform",
+      "title": "Opening width",
+      "pos": [
+        50,
+        340
+      ],
+      "mode": 0,
+      "properties": {
+        "name": "opening",
+        "type": "float"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "float",
+          "links": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "output/discard",
+      "title": "Open the left panel",
+      "pos": [
+        705,
+        220
+      ],
+      "mode": 0,
+      "properties": {
+        "min_value": 0.5
+      },
+      "inputs": [
+        {
+          "name": "v",
+          "type": "float,vec2,vec3,vec4",
+          "link": 2
+        },
+        {
+          "name": "min",
+          "type": "float",
+          "link": 3
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": 5,
+      "type": "const/const",
+      "title": "Screen tint",
+      "pos": [
+        215,
+        30
+      ],
+      "mode": 0,
+      "properties": {
+        "type": "vec4",
+        "value": [
+          0.23,
+          0.61,
+          0.53,
+          1
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "",
+          "type": "vec4",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "output/fragcolor",
+      "title": "Fragment Color",
+      "pos": [
+        705,
+        45
+      ],
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "name": "color",
+          "type": "float,vec2,vec3,vec4",
+          "link": 4
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": 7,
+      "type": "input/time",
+      "title": "Sweep",
+      "pos": [
+        45,
+        475
+      ],
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "input/rand",
+      "title": "Jitter",
+      "pos": [
+        45,
+        580
+      ],
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "float",
+          "links": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "utils/snippet",
+      "title": "Animate aperture",
+      "pos": [
+        240,
+        460
+      ],
+      "mode": 0,
+      "properties": {
+        "type": "float",
+        "code": "C = fract(A) + B * 0.2"
+      },
+      "inputs": [
+        {
+          "name": "A",
+          "type": "float,vec2,vec3,vec4",
+          "link": 5
+        },
+        {
+          "name": "B",
+          "type": "float,vec2,vec3,vec4",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "C",
+          "type": "float",
+          "links": [
+            7
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "vec2"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      0,
+      "float"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      1,
+      "float"
+    ],
+    [
+      4,
+      5,
+      0,
+      6,
+      0,
+      "vec4"
+    ],
+    [
+      5,
+      7,
+      0,
+      9,
+      0,
+      "float"
+    ],
+    [
+      6,
+      8,
+      0,
+      9,
+      1,
+      "float"
+    ],
+    [
+      7,
+      9,
+      0,
+      2,
+      1,
+      "float"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Animated Screen"
+  },
+  "properties": [
+    {
+      "name": "opening",
+      "type": "float",
+      "value": 0.5
+    }
+  ],
+  "version": 0.4
+}

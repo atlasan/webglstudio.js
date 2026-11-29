@@ -1,0 +1,85 @@
+{
+  "browser": "Chrome/151.0.7922.34",
+  "renderer": "SwiftShader",
+  "fixtures": {
+    "legacy-logic.GRAPH.json": "2010cb57b7ea859b94fd6bc83556f3f00fd0c1e34eab36e04bab628d927c3880",
+    "legacy-material.GRAPH.json": "4a7c242fd23c1d408ab6d743a7c8116ecd340961391356eff5dda04a379510e9",
+    "legacy-scene.json": "a8fa9a3deb5b4a8bd1f5e97ff3353812297be6728a70edfcb6314928a249f006"
+  },
+  "runtimes": {
+    "bundled": {
+      "sha256": "7f804568d0aa55a4e445aa73e5979227bcdfd49c57d6e1d81e4f719eb8520065",
+      "suites": {
+        "code": {
+          "status": "pass",
+          "evidence": {
+            "sceneUpdate": 42,
+            "externalGraph": 42,
+            "editedGraph": 57,
+            "reopenedGraph": 57,
+            "fxPixel": [
+              255,
+              255,
+              255,
+              255
+            ]
+          }
+        },
+        "shader": {
+          "status": "pass",
+          "evidence": {
+            "initial": [
+              204,
+              51,
+              26,
+              255
+            ],
+            "edited": [
+              26,
+              204,
+              51,
+              255
+            ],
+            "reopened": [
+              26,
+              204,
+              51,
+              255
+            ],
+            "starter": [
+              204,
+              204,
+              204,
+              255
+            ],
+            "exported": [
+              26,
+              204,
+              51,
+              255
+            ]
+          }
+        },
+        "integration": {
+          "status": "pass",
+          "evidence": {
+            "desktop": {
+              "cube": [
+                14,
+                76,
+                106,
+                255
+              ],
+              "background": [
+                23,
+                28,
+                38,
+                255
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
