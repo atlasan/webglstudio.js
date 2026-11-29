@@ -1,5 +1,4 @@
 var fs = require('fs');
-var exec = require('child_process').exec;
 var spawn = require('child_process').spawn;
 var http = require('http');
 var https = require('https');
@@ -88,6 +87,8 @@ function Client( connection, id, origin )
 	this.status = "waiting";
 	this.mitsuba_process = null;
 	this.all_processes = [];
+	this.disconnected = false;
+	this.render_timer = null;
 
 	this.current_bin = null;
 	this._files_pending = 0;
@@ -107,6 +108,8 @@ function Client( connection, id, origin )
 //for JSON messages
 Client.prototype.onMessage = function( msg )
 {
+	if(this.disconnected)
+		return;
 	var that = this;
 	if(msg.action == "scene")
 	{
@@ -147,10 +150,13 @@ Client.prototype.onMessage = function( msg )
 		}
 		this._files_pending += 1;
 		this.current_bin = {
-			filename: fullpath,
 			basename: msg.filename,
 			stream: fs.createWriteStream( fullpath )
 		};
+		this.current_bin.stream.on("error", function(){
+			if(!that.disconnected)
+				that.error("cannot write file: " + msg.filename );
+		});
 	}
 	else if(msg.action == "endbin")
 	{
@@ -158,19 +164,18 @@ Client.prototype.onMessage = function( msg )
 			return;
 	
 		this.log("ending bin file for: " + this.current_bin.basename );
-		var filename = 	this.current_bin.filename;
 		var basename = 	this.current_bin.basename;
-		this.current_bin.stream.end(null,null, function(){
-			if( msg.size )
-			{
-				var stats = fs.statSync( filename );
-				if( stats.size != msg.size )
-					that.error("Size missmatch: " + stats.size + " of " + msg.size );
-			}
+		var stream = this.current_bin.stream;
+		stream.once("close", function(){
 			that._files_pending -= 1;
+			if(that.disconnected || !stream.writableFinished)
+				return;
+			if( msg.size && stream.bytesWritten != msg.size )
+				that.error("Size mismatch for: " + basename );
 			if(msg.unzip)
 				that.unzipFile( basename );
 		});
+		stream.end();
 		this.current_bin = null;
 	}
 	else if(msg.action == "download")
@@ -198,37 +203,49 @@ Client.prototype.writeFile = function( filename, data )
 	this._files_pending += 1;
 	var final_filename = this.folder + "/" + filename;
 	var wstream = fs.createWriteStream( final_filename );
-	wstream.write( data );
-	wstream.end(null,null, function(){
-		if (!fs.existsSync( final_filename ))
-			console.log("Warning: file not written!",final_filename);
-		that._files_pending -= 1;
+	wstream.on("error", function(){
+		if(!that.disconnected)
+			that.error("cannot write file: " + filename );
 	});
+	wstream.once("close", function(){ that._files_pending -= 1; });
+	wstream.end( data );
+}
+
+Client.prototype.runProcess = function( command, args, on_close )
+{
+	var that = this;
+	var child = spawn( command, args, { cwd: this.folder } );
+	var process_error;
+	this.all_processes.push( child );
+
+	child.stdout.on("data", function(data){ if(!that.disconnected) that.log("stdout: " + data); });
+	child.stderr.on("data", function(data){ if(!that.disconnected) that.log("stderr: " + data); });
+	child.on("error", function(err){ process_error = err; });
+	child.once("close", function(code, signal){
+		that.all_processes.splice( that.all_processes.indexOf(child), 1 );
+		if(that.disconnected)
+		{
+			if(!that.all_processes.length)
+				that.removeFolder();
+			return;
+		}
+		var result = process_error ? process_error.code : (signal || code);
+		that.log(command + " process finished: " + result);
+		on_close( result );
+	});
+	return child;
 }
 
 Client.prototype.unzipFile = function( filename, on_complete )
 {
 	var that = this;
-	//-o overwrite. Info-ZIP unzip already strips absolute paths and "../" from entries (zip slip), we do NOT pass "-:" which would allow them
-	var process = spawn( 'unzip', [ '-o', filename ], { cwd: this.folder } );
-	this.all_processes.push( process );
-
-	process.stdout.on('data', function (data) {
-		that.log('stdout: ' + data.toString());
+	// Info-ZIP strips absolute paths and parent directories by default.
+	this.runProcess( "unzip", [ "-o", filename ], function(result){
+		if(result !== 0)
+			that.error("unzip failed: " + result);
+		if(on_complete)
+			on_complete();
 	});
-
-	process.stderr.on('data', function (data) {
-	  that.log('stderr: ' + data.toString());
-	});
-
-	process.on('exit', function (code) {
-	  that.log('zip process exited with code ' + code.toString());
-	  var index = that.all_processes.indexOf( process );
-	  if( index != -1 )
-		that.all_processes.splice(index,1);
-	  if(on_complete)
-		  on_complete();
-	});	
 }
 
 Client.prototype.onBinary = function( data )
@@ -241,7 +258,7 @@ Client.prototype.onBinary = function( data )
 
 Client.prototype.send = function( data )
 {
-	if( !this.connection || !this.connection.connected )
+	if( this.disconnected || !this.connection || !this.connection.connected )
 		return;
 	if( data.constructor === Object )
 		this.connection.send( JSON.stringify( data ) );
@@ -329,7 +346,7 @@ Client.prototype.downloadURL = function( filename, url, on_complete )
 			return;
 		done = true;
 		that._files_pending -= 1;
-		if(ok)
+		if(ok && !that.disconnected)
 		{
 			that.log( "File downloaded: " + filename );
 			if(on_complete)
@@ -338,6 +355,12 @@ Client.prototype.downloadURL = function( filename, url, on_complete )
 	}
 
 	var request = ( url_info.protocol == "https:" ? https : http ).get( url_info, function(response) {
+		if(that.disconnected)
+		{
+			response.destroy();
+			finish(false);
+			return;
+		}
 		if(response.statusCode != 200)
 		{
 			response.resume();
@@ -375,13 +398,17 @@ Client.prototype.downloadURL = function( filename, url, on_complete )
 
 Client.prototype.startRender = function()
 {
+	if(this.disconnected)
+		return;
+	clearTimeout(this.render_timer);
+	this.render_timer = null;
 	var that = this;
 
 	//call mitsuba
 	if( this._files_pending > 0 )
 	{
 		this.log("Files pending... waiting");
-		setTimeout( this.startRender.bind(this), 2000 );
+		this.render_timer = setTimeout( this.startRender.bind(this), 2000 );
 		return;
 	}
 	this.log("Files ready.");
@@ -401,99 +428,69 @@ Client.prototype.startRender = function()
 
 Client.prototype.launchMitsuba = function( on_complete, on_error )
 {
-	//kill if still running
 	if( this.mitsuba_process )
 		this.mitsuba_process.kill();
 
-	//launch mitsuba process
 	var that = this;
-	var process = this.mitsuba_process = spawn( 'mitsuba', [ 'scene.xml', '-o', 'scene.exr'], { cwd: this.folder } );
-	this.all_processes.push( process );
+	var child = this.mitsuba_process = this.runProcess( "mitsuba", [ "scene.xml", "-o", "scene.exr" ], inner_render_done );
 
-	//get output
-	process.stdout.on('data', function (data) {
-		that.log('stdout: ' + data.toString() );
-	});
-
-	process.stderr.on('data', function (data) {
-		that.log('stderr: ' + data.toString());
-	});
-
-	process.on('exit', function (code) {
-		that.log('mitsuba process exited with code ' + code.toString());
-		that.mitsuba_process = null;
-		var index = that.all_processes.indexOf( process );
-		if( index != -1 )
-			that.all_processes.splice( index, 1 );
-		if( code != 0 ) //error
+	function inner_render_done(result)
+	{
+		if(that.mitsuba_process !== child)
+			return;
+		if(result !== 0)
 		{
-			if(on_error)
-				on_error(code)
+			inner_done(result);
 			return;
 		}
-		that.applyToneMapping( on_complete );
-	});	
+		child = that.mitsuba_process = that.runProcess( "mtsutil", [ "tonemap", "scene.exr" ], inner_done );
+	}
+
+	function inner_done(result)
+	{
+		if(that.mitsuba_process !== child)
+			return;
+		that.mitsuba_process = null;
+		if(result === 0)
+		{
+			if(on_complete)
+				on_complete();
+		}
+		else if(on_error)
+			on_error(result);
+	}
 }
-
-Client.prototype.applyToneMapping = function( on_complete )
-{
-	//launch mitsuba process
-	var that = this;
-	var process = spawn( 'mtsutil', [ 'tonemap', 'scene.exr' ], { cwd: this.folder } );
-	this.all_processes.push( process );
-
-	//get output
-	process.stdout.on('data', function (data) {
-		that.log('stdout: ' + data.toString());
-	});
-
-	process.stderr.on('data', function (data) {
-		that.log('stderr: ' + data.toString());
-	});
-
-	process.on('exit', function (code) {
-		that.log('tonemapping process exited with code ' + code.toString());
-		var index = that.all_processes.indexOf( process );
-		if( index != -1 )
-			that.all_processes.splice(index,1);
-		if(on_complete)
-			on_complete();
-	});	
-}
-
 
 Client.prototype.onLeave = function()
 {
-	var that = this;
+	if(this.disconnected)
+		return;
+	this.disconnected = true;
+	clearTimeout(this.render_timer);
+	this.render_timer = null;
 	console.log( "user leaving: " + this.ip );
 
 	if( this.current_bin && this.current_bin.stream )
-		this.current_bin.stream.end();
+		this.current_bin.stream.destroy();
 	this.current_bin = null;
+	this.mitsuba_process = null;
 
-	//do not leave anything running
-	if(this.all_processes.length)
+	// Wait for children to close before removing their working directory.
+	for(var i = 0; i < this.all_processes.length; ++i)
+		this.all_processes[i].kill();
+	if(!this.all_processes.length)
+		this.removeFolder();
+}
+
+Client.prototype.removeFolder = function()
+{
+	try
 	{
-		console.log("Killing all processes attached to client " + this.id );
-		for(var i = 0; i < this.all_processes.length; ++i)
-		{
-			var process = this.all_processes[i];
-			process.kill();
-		}
-		this.all_processes.length = 0;
+		deleteFolderRecursive( this.folder );
 	}
-
-	//clear folder on disconnection (each client has its own folder)
-	if (fs.existsSync( this.folder )){
-		console.log("Deleting user temp folder: " + this.folder );
-		try
-		{
-			deleteFolderRecursive( that.folder );
-		}
-		catch (err)
-		{
-			console.error("Error deleting folder:", err );
-		}
+	catch (err)
+	{
+		console.error("Error deleting folder:", err );
 	}
 }
 

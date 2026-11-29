@@ -39,7 +39,7 @@ S4 (remote scenes running scripts in the editor) is in the editor, not the serve
 - `MITSUBA_MAX_CLIENTS` (default 4) limits concurrent renders.
 - `MITSUBA_DOWNLOAD_HOSTS` (optional): extra hosts the server may download textures from. By default it only downloads from the host of the editor that connected, which stops SSRF.
 - Malformed messages are rejected instead of crashing the server.
-- Every client gets its own random folder. On disconnect, the client's processes are killed and its folder is deleted. Before, every client shared `temp/user_test`, and nothing was cleaned up.
+- Every client gets its own random folder. On disconnect, the render retry is canceled, the client's processes are stopped, and its folder is deleted once the children close. Before, every client shared `temp/user_test`, and nothing was cleaned up.
 - File names in `rename`, `startbin`, `scene` and `download` are validated, so no traversal is possible.
 - The HTTP status endpoint returns only the number of clients, not their IPs.
 - Fixed the download bookkeeping: a failed download no longer leaves the render waiting forever, and an unhandled stream error no longer crashes the server. Fixed `https` downloads, and `send()` of binary data, which referenced an undefined variable.
@@ -48,4 +48,5 @@ S4 (remote scenes running scripts in the editor) is in the editor, not the serve
 ## Verification
 
 - `mitsuba`: `node --check` passes, and 18 automated checks passed against a running server (Node 22). They covered origin rejection, max clients, malformed JSON, path traversal in `rename`/`startbin`/`download`, `file://` and foreign-host downloads, a same-origin nested download, per-client folders, folder cleanup, and the server staying up.
-- PHP files: **not executed**, because no PHP runtime was available. They were reviewed by hand. They need a test on a PHP 7.2+/8.x server before deploying.
+- PHP 8.3: all PHP files passed lint. A loopback deploy downloaded a scene and an asset, returned a completion report, and cleaned up its log. An uploaded FBX mesh converted to G3DJ and was removed by the cleanup endpoint.
+- Mitsuba 0.5.0 with one render worker: a WebSocket render produced an 8×8 EXR and tone-mapped PNG. Disconnecting during a second render stopped it and cleared the client directory. Run the process lifecycle regression tests with `node test/mitsuba/lifecycle.test.cjs`.

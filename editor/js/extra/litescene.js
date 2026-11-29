@@ -2438,6 +2438,13 @@ var Network = {
 				return;
 			}
 	
+			if(request.validateResponseURL && !request.validateResponseURL(this.responseURL))
+			{
+				if(request.error)
+					request.error(new Error("Untrusted response URL"));
+				return;
+			}
+
 			//parse input
 			if(request.dataType == "json") //chrome doesnt support json format
 			{
@@ -13687,7 +13694,7 @@ Scene.prototype.setFromJSON = function( data, on_complete, on_error, on_progress
 * @param {Function}[on_resources_loaded=null] it is called when all the resources had been loaded
 */
 
-Scene.prototype.load = function( url, on_complete, on_error, on_progress, on_resources_loaded, on_loaded )
+Scene.prototype.load = function( url, on_complete, on_error, on_progress, on_resources_loaded, on_loaded, validateResponseURL )
 {
 	if(!url)
 		return;
@@ -13703,6 +13710,7 @@ Scene.prototype.load = function( url, on_complete, on_error, on_progress, on_res
 	LS.Network.request({
 		url: url,
 		nocache: true,
+		validateResponseURL: validateResponseURL,
 		dataType: extension == "json" ? "json" : (format_info.dataType || "text"), //datatype of json is text...
 		success: extension == "json" ? inner_json_loaded : inner_data_loaded,
 		progress: on_progress,
@@ -53358,14 +53366,20 @@ Player.PAUSED = 2;
 * @param {String} url url to the JSON file containing all the scene info
 * @param {Function} on_complete callback trigged when the scene and the resources are loaded
 */
-Player.prototype.loadScene = function(url, on_complete, on_progress)
+Player.prototype.loadScene = function(url, on_complete, on_progress, validateResponseURL)
 {
 	var that = this;
 	var scene = this.scene;
 	if(this.loading)
 		this.loading.visible = true;
 
-	scene.load( url, null, null, inner_progress, inner_start );
+	scene.load( url, null, inner_error, inner_progress, inner_start, null, validateResponseURL );
+
+	function inner_error()
+	{
+		if(that.loading)
+			that.loading.visible = false;
+	}
 
 	function inner_start()
 	{

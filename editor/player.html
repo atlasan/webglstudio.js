@@ -97,6 +97,14 @@
 		document.body.appendChild( div );
 	}
 
+	function validateSceneResponseURL( url )
+	{
+		if( isTrustedSceneURL( url ) )
+			return true;
+		showPlayerMessage( "This scene cannot be loaded: it redirected outside the trusted scene origins." );
+		return false;
+	}
+
 	//allow to use Canvas2D call in the WebGLCanvas (this is not mandatory, just useful)
 	if( window.enableWebGLCanvas )
 		enableWebGLCanvas( gl.canvas );
@@ -109,7 +117,7 @@
 	if( LS.queryString["session"] )
 		player.setScene( JSON.parse( localStorage.getItem( LS.queryString["session"] ) ) );
 	else if( scene_url && isTrustedSceneURL( scene_url ) )
-		player.loadScene( scene_url ); //the url must be something like: fileserver/files/guest/projects/Lee_FX.json
+		player.loadScene( scene_url, null, null, validateSceneResponseURL ); //the url must be something like: fileserver/files/guest/projects/Lee_FX.json
 	else if( scene_url )
 	{
 		console.error("Player: scene url blocked, it is not from a trusted origin:", scene_url );

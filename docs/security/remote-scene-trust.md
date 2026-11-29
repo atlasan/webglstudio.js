@@ -33,7 +33,7 @@ Both were reproduced in a browser against the old file: a request went out to th
 - the protocol is `http:` or `https:`, and
 - the origin is **this page's origin**, or **the origin of the user's configured file server**.
 
-Otherwise it doesn't fetch anything and shows a message. The URL is inserted with `textContent`, so it's never parsed as HTML.
+An untrusted initial URL is rejected before the request. After redirects, the player checks the final response URL before parsing the response or loading scripts and resources. A rejected URL or response shows a message using `textContent`.
 Reading `wgl_user_preferences` is now wrapped in try/catch, so corrupt preferences no longer break the player.
 
 ### Verified in the browser

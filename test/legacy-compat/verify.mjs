@@ -23,9 +23,27 @@ const contentTypes = {
     '.js': 'text/javascript', '.json': 'application/json', '.html': 'text/html',
     '.css': 'text/css', '.xml': 'application/xml', '.png': 'image/png',
 };
+const alternateSceneServer = createServer((request, response) => {
+    response.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': request.headers.origin,
+        'Access-Control-Allow-Credentials': 'true',
+    }).end('{"object_class":"Scene","root":{"name":"redirect fixture"}}');
+});
+await new Promise((resolve) => alternateSceneServer.listen(0, '127.0.0.1', resolve));
+const alternateSceneOrigin = `http://127.0.0.1:${alternateSceneServer.address().port}`;
 const server = createServer(async (request, response) => {
     const [, pipeline, ...parts] = new URL(request.url, 'http://localhost').pathname.split('/');
     const filename = parts.join('/');
+    if (pipelines.includes(pipeline) && filename === 'fixtures/redirect-local.json') {
+        response.writeHead(302, { Location: 'legacy-scene.json' }).end();
+        return;
+    }
+    if (pipelines.includes(pipeline) && filename === 'fixtures/redirect-alternate.json') {
+        response.writeHead(302, { Location: `${alternateSceneOrigin}/scene.json` }).end();
+        return;
+    }
+
     if (pipeline.endsWith('-export')) {
         const files = exportedFiles.get(pipeline);
         const content = files && Object.hasOwn(files, filename) ? files[filename] : null;
@@ -259,6 +277,13 @@ try {
             await checkRuntime(evaluate);
             await checkVisiblePlayerScene(evaluate);
         });
+        await withPage(`${base}/player.html?url=fixtures/redirect-local.json&autoplay=1`, async ({ waitFor }) => {
+            await waitFor(sceneRan);
+        });
+        await withPage(`${base}/player.html?url=fixtures/redirect-alternate.json&autoplay=1`, async ({ evaluate, waitFor }) => {
+            await waitFor('document.body.textContent.includes("redirected outside the trusted scene origins")');
+            assert.equal(await evaluate('player.scene.root.name !== "redirect fixture"'), true);
+        });
         await withPage(`${base}/mobile.html`, async ({ evaluate, waitFor }) => {
             await waitFor('document.querySelector("#scene_selector .info")?.textContent === "File server is disabled."');
             await checkRuntime(evaluate);
@@ -270,11 +295,12 @@ try {
             await checkRuntime(evaluate);
             await checkVisiblePlayerScene(evaluate);
         });
-        console.log(`${pipeline}: desktop, offline mobile and exported ZIP passed`);
+        console.log(`${pipeline}: desktop, scene redirects, offline mobile and exported ZIP passed`);
     }
 } finally {
     chrome.kill();
     await closed;
     server.close();
+    alternateSceneServer.close();
     await rm(profile, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
 }
