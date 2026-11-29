@@ -2,9 +2,11 @@
     <img src="https://raw.githubusercontent.com/jagenjo/webglstudio.js/master/press/images/logo.png" alt="WebGLStudio">
 </p>
 
-# WEBGLSTUDIO HAS BEEN ABANDONED, IT MIGRATED TO [ONEDIT.ORG](https://onedit.org)
-
 # WebGLStudio.js
+
+**Deployment scope: localhost or a private, access-controlled LAN.** Use trusted projects and accounts. Keep the editor and optional services off the public internet. [Installation and security defaults](INSTALL.md)
+
+The original upstream project migrated to [OnEdit](https://onedit.org).
 
 WebGLStudio.js is an open-source, browser-based 3D graphics suite. You can edit scenes and materials, design effects and shaders, code behaviours, and share your work - all within a browser using standard web technologies.
 
@@ -30,8 +32,7 @@ Features missing:
 Installing
 ----------
 
-To install WebGLStudio.js, copy the editor files to your server, then install [LiteFileSystem.js](https://github.com/jagenjo/litefilesystem.js) into a `fileserver/` folder within the `editor/` directory. 
-LiteFileSystem is a library that handles remote file storage. For more information, see the `/INSTALL.md` file and the [LiteFileSystem.js](https://github.com/jagenjo/litefilesystem.js) documentation.
+Serve the `editor/` directory from a local HTTP server. LiteFileSystem and the optional server apps are disabled or omitted in the default setup. See [INSTALL.md](INSTALL.md) for setup and LAN access.
 
 Feedback
 --------

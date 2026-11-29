@@ -26,7 +26,7 @@ This setting belongs to the installation, not the user. The *Drive Service URL* 
 
 > The switch controls the **editor**. If the `fileserver/` PHP backend is installed, it still answers HTTP requests. To shut it down completely, don't install it, or block it in the web server (see below).
 
-## Turning it on safely (LAN / restricted)
+## Turning it on for a trusted LAN
 
 Recommended setup when you need it:
 
@@ -45,7 +45,7 @@ Recommended setup when you need it:
        deny all;
    }
    ```
-3. Outside a LAN, put it behind HTTPS **and** authentication: a VPN, or a reverse proxy with basic/SSO auth.
+3. Keep the service on the private LAN. Use HTTPS and authentication for access to accounts and shared files.
 4. Only give accounts to people you trust. Any user's scene can run code in another user's session (see the "Remaining risk" section of `remote-scene-trust.md`).
 
 ## Verified in the browser (static server, no PHP)

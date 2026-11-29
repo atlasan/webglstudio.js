@@ -31,6 +31,8 @@ S4 (remote scenes running scripts in the editor) is in the editor, not the serve
 
 ## `serverapps/mitsuba` (S5)
 
+- The server binds to `127.0.0.1` by default. Set `MITSUBA_BIND_ADDRESS` to the specific private interface only for an intentional, firewall-restricted LAN deployment.
+
 - **New, required:** set the editor origins allowed to connect:
   ```bash
   MITSUBA_ALLOWED_ORIGINS="https://my-editor-host.com" node main.js -p 9003
