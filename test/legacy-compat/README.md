@@ -138,6 +138,8 @@ The [Camera Tracking comparison](camera-tracking-comparison.json) records matchi
 
 [Film Grade Stack](fixtures/film-grade-stack.GRAPH.json) checks **FX Stack** with a texture overlay, linked intensity, and optional FXAA. The suite reorders passes, edits overlay opacity, and verifies the resulting output after serialization and reopen. It also compiles and renders every built-in effect individually. The [Film Grade Stack comparison](film-grade-stack-comparison.json) records exact samples through the edits and reopen, with at most one level of difference per 8-bit channel when FXAA is enabled.
 
+[Tilt-Shift Signals](fixtures/tilt-shift-signals.GRAPH.json) checks **Depth of Field**. Editing focus from 4 to 12 swaps the sharp and blurred focal planes and retains source alpha. [Depth Edge Upscale](fixtures/depth-edge-upscale.GRAPH.json) enlarges 4×2 color to its 32×8 depth guide. The depth-guided output keeps the edge sharp, while setting **depth sharpness** to 0 restores bilinear blending. The texture suite verifies rendered pixels before and after edits, after saving and reopening, and during bypass. Run `--suite texture-depth-effects` to test these two graphs on their own. [Depth effects comparison](depth-effects-comparison.json)
+
 [Calibration Swatches](fixtures/calibration-swatches.GRAPH.json) checks modern LiteGraph’s **MinMax** node. The rendered swatches read its three `vec4` ports. The suite verifies the expected statistics for two odd-sized textures, shader link preservation after reopen, and a one-pixel HDR texture. The bundled runtime runs the legacy texture suite, and the [Calibration Swatches comparison](calibration-swatches-comparison.json) records MinMax availability and the matching modern-runtime samples.
 
 ## Compare a classic build
@@ -169,7 +171,7 @@ Verified on 29 November 2026 with nunuStudio on `feature/shadergraph`. The Plana
 
 The full nunuStudio browser run passed 64 tests. All 21 cross-studio shader cases and all four baseline suites for each WebGLStudio runtime passed. [Planar reflection evidence](planar-reflection-comparison.json)
 
-The [nunuStudio shader inventory in the sibling checkout](../../../nunuStudio_LiteGraph/source/lib/litegraph/SHADER-INVENTORY.md#remaining-ports-and-verification-gaps) records remaining ports. The active WebGLStudio-only texture and FX IDs identified in that comparison are `texture/depthaware_upscale` and `fx/DOF`. Dedicated legacy ShaderCode blocks and broader stock-template coverage have separate verification gaps.
+The [nunuStudio shader inventory in the sibling checkout](../../../nunuStudio_LiteGraph/source/lib/litegraph/SHADER-INVENTORY.md#remaining-ports-and-verification-gaps) records remaining ports. Dedicated legacy ShaderCode blocks and broader stock-template coverage have separate verification gaps.
 
 ### Shared UV heat tint example
 

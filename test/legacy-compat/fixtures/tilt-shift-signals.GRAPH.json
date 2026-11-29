@@ -1,0 +1,148 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "texture/shader",
+      "title": "High-frequency signal",
+      "pos": [
+        60,
+        100
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    gl_FragColor = vec4(mix(0.125, 0.875, mod(floor(v_coord.x * 64.0), 2.0)), 0.4, 0.6, 0.75);\n}",
+        "width": 64,
+        "height": 16,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "texture/shader",
+      "title": "Two focal planes",
+      "pos": [
+        60,
+        260
+      ],
+      "mode": 0,
+      "properties": {
+        "code": "precision highp float;\nvarying vec2 v_coord;\nvoid main() {\n    gl_FragColor = vec4(vec3(mix(0.25, 0.75, step(0.5, v_coord.x))), 1.0);\n}",
+        "width": 64,
+        "height": 16,
+        "precision": 3
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "out",
+          "type": "texture",
+          "links": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "fx/DOF",
+      "pos": [
+        340,
+        140
+      ],
+      "mode": 0,
+      "properties": {
+        "focus_distance": 4,
+        "max_blur": 8,
+        "far": 16,
+        "high_precision": false
+      },
+      "inputs": [
+        {
+          "name": "Color",
+          "type": "texture",
+          "link": 1
+        },
+        {
+          "name": "Linear Depth",
+          "type": "texture",
+          "link": 4
+        },
+        {
+          "name": "Camera",
+          "type": "camera",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Texture",
+          "type": "texture",
+          "links": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "texture/preview",
+      "pos": [
+        610,
+        140
+      ],
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "tex",
+          "type": "texture",
+          "link": 2
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "texture"
+    ],
+    [
+      4,
+      5,
+      0,
+      2,
+      1,
+      "texture"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "texture"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "label": "Tilt-Shift Signals"
+  },
+  "version": 0.4
+}

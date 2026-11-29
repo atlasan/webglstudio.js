@@ -23600,111 +23600,124 @@ void main() {
 LiteGraph.registerNodeType("texture/SSAO", LGraphSSAO );
 
 
-/*
+var depthTextureEffects = LiteGraph.depthTextureEffects;
+var depthEffectPrograms = {};
+
+function depthEffectTexture(texture)
+{
+	return texture && texture.texture_type === gl.TEXTURE_2D && texture.width > 0 && texture.height > 0 ? texture : null;
+}
+
+function drawDepthEffect(node, name, color, guides, size, type, uniforms)
+{
+	var output = node._tex;
+	if(!output || output.width !== size[0] || output.height !== size[1] || output.type !== type)
+	{
+		if(output) output.delete();
+		output = node._tex = new GL.Texture(size[0], size[1], {format: gl.RGBA, type: type, filter: gl.LINEAR});
+	}
+	var shader = depthEffectPrograms[name] || (depthEffectPrograms[name] =
+		new GL.Shader(GL.Shader.SCREEN_VERTEX_SHADER, depthTextureEffects[name]));
+	var tests = [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE];
+	var enabled = tests.map(function(test) { return gl.isEnabled(test); });
+	try
+	{
+		tests.forEach(function(test) { gl.disable(test); });
+		output.drawTo(function() {
+			color.bind(0);
+			guides.forEach(function(texture, i) { texture.bind(i + 1); });
+			shader.uniforms(uniforms).draw(GL.Mesh.getScreenQuad());
+		});
+	}
+	finally
+	{
+		tests.forEach(function(test, i) { if(enabled[i]) gl.enable(test); else gl.disable(test); });
+	}
+	node.setOutputData(0, output);
+}
+
+function releaseDepthEffect()
+{
+	if(this._tex) this._tex.delete();
+	this._tex = null;
+	this.setOutputData(0, null);
+}
+
+function LGraphDepthOfField()
+{
+	this.addInput("Color", "Texture");
+	this.addInput("Linear Depth", "Texture");
+	this.addInput("Camera", "Camera");
+	this.addOutput("Texture", "Texture");
+	this.properties = {focus_distance: 5, max_blur: 8, far: 0, high_precision: false};
+	this.addWidget("number", "focus distance", 5, null, {property: "focus_distance", min: 0.01, step: 0.1});
+	this.addWidget("number", "maximum blur", 8, null, {property: "max_blur", min: 0, max: 20, step: 0.25});
+	this.addWidget("number", "far override", 0, null, {property: "far", min: 0, step: 1});
+	this.addWidget("toggle", "high precision", false, null, {property: "high_precision"});
+}
+LGraphDepthOfField.title = "Depth of Field";
+LGraphDepthOfField.desc = "Blur a color texture according to linear camera distance.";
+LGraphDepthOfField.prototype.onExecute = function()
+{
+	if(!this.isOutputConnected(0)) return;
+	var color = depthEffectTexture(this.getInputData(0));
+	var depth = depthEffectTexture(this.getInputData(1));
+	var camera = this.getInputData(2) || LS.Renderer._current_camera || LS.Renderer._main_camera;
+	var planes = this.properties.far > 0 ? [0, this.properties.far] :
+		depth && depth.near_far_planes || (camera && [camera.near, camera.far]);
+	var focus = this.properties.focus_distance, blur = this.properties.max_blur;
+	if(!color || !depth || !(planes && Number.isFinite(planes[0]) && Number.isFinite(planes[1]) && planes[1] > planes[0]) ||
+		!(Number.isFinite(focus) && focus > 0) || !(Number.isFinite(blur) && blur > 0))
+		return this.setOutputData(0, color);
+	var type = this.properties.high_precision ? gl.HIGH_PRECISION_FORMAT : gl.UNSIGNED_BYTE;
+	drawDepthEffect(this, "dof", color, [depth], [color.width, color.height], type, {
+		u_color: 0, u_depth: 1, u_pixel: [1 / color.width, 1 / color.height],
+		u_planes: planes, u_focus: focus, u_blur: Math.min(blur, 20)
+	});
+};
+LGraphDepthOfField.prototype.onStop = LGraphDepthOfField.prototype.onRemoved = releaseDepthEffect;
+LiteGraph.registerNodeType("fx/DOF", LGraphDepthOfField);
+
 function LGraphDepthAwareUpscale()
 {
-	this.addInput("tex","Texture");
-	this.addInput("lowdepth","Texture");
-	this.addInput("highdepth","Texture");
-	this.addInput("camera","Camera");
-	this.addOutput("out","Texture");
-	this.properties = { enabled: true, precision: LGraphTexture.DEFAULT };
-
-	this._uniforms = { 
-		u_color_texture:0,
-		u_lowdepth_texture:1,
-		u_highdepth_texture:2,
-		u_lowsize: vec4.create(),
-		u_highsize: vec4.create(),
-		u_viewprojection: null
-	};
+	this.addInput("tex", "Texture");
+	this.addInput("lowdepth", "Texture");
+	this.addInput("highdepth", "Texture");
+	this.addInput("camera", "Camera");
+	this.addOutput("out", "Texture");
+	this.properties = {enabled: true, depth_sharpness: 64, precision: LGraphTexture.DEFAULT};
+	this.addWidget("toggle", "enabled", true, null, {property: "enabled"});
+	this.addWidget("number", "depth sharpness", 64, null, {property: "depth_sharpness", min: 0, max: 256, step: 1});
+	this.addWidget("combo", "precision", 2, null, {property: "precision",
+		values: {"Pass through": 1, "Match input": 2, "Byte": 3, "Half float": 4}});
 }
-
-LGraphDepthAwareUpscale.widgets_info = {
-	"precision": { widget:"combo", values: LGraphTexture.MODE_VALUES }
-};
-
-LGraphDepthAwareUpscale.title = "DepthAware Upscale";
-LGraphDepthAwareUpscale.desc = "Upscales a texture";
-
+LGraphDepthAwareUpscale.title = "Depth-Aware Upscale";
+LGraphDepthAwareUpscale.desc = "Upscale color to match a high-resolution depth guide while preserving depth edges.";
+LGraphDepthAwareUpscale.prototype.onGetInputs = function() { return [["enabled", "boolean"]]; };
 LGraphDepthAwareUpscale.prototype.onExecute = function()
 {
-	var tex = this.getInputData(0);
-	var lowdepth = this.getInputData(1);
-	var highdepth = this.getInputData(2);
-	var camera = this.getInputData(3);
-
-	if( !this.isOutputConnected(0) || !tex )
-		return; //saves work
-
-	var enabled = this.getInputData(4);
-	if(enabled != null)
-		this.properties.enabled = Boolean( enabled );
-
-	if(this.properties.precision === LGraphTexture.PASS_THROUGH || this.properties.enabled === false || !lowdepth || !highdepth || !camera )
-	{
-		this.setOutputData(0, tex);
-		return;
-	}
-
-	var width = tex.width;
-	var height = tex.height;
-	var type = this.precision === LGraphTexture.LOW ? gl.UNSIGNED_BYTE : gl.HIGH_PRECISION_FORMAT;
-	if (this.precision === LGraphTexture.DEFAULT)
-		type = tex ? tex.type : gl.UNSIGNED_BYTE;
-	if(!this._tex || this._tex.width != width || this._tex.height != height || this._tex.type != type || this._tex.format != tex.format )
-		this._tex = new GL.Texture( width, height, { type: type, format: tex.format, filter: gl.LINEAR });
-
-	if(!LGraphDepthAwareUpscale._shader)
-		LGraphDepthAwareUpscale._shader = new GL.Shader( GL.Shader.SCREEN_VERTEX_SHADER, LGraphDepthAwareUpscale.pixel_shader );
-
-	var shader = null;
-
-	var uniforms = this._uniforms;
-	uniforms.u_lowsize[0] = lowdepth.width; uniforms.u_lowsize[1] = lowdepth.height; 	uniforms.u_lowsize[2] = 1/lowdepth.width; uniforms.u_lowsize[3] = 1/lowdepth.height;
-	uniforms.u_highsize[0] = highdepth.width; uniforms.u_highsize[1] = highdepth.height; uniforms.u_highsize[2] = 1/highdepth.width; uniforms.u_highsize[3] = 1/highdepth.height;
-	uniforms.u_viewprojection = camera._viewprojection_matrix;
-
-	this._tex.drawTo(function() {
-		gl.disable( gl.DEPTH_TEST );
-		gl.disable( gl.CULL_FACE );
-		gl.disable( gl.BLEND );
-		tex.bind(0);
-		lowdepth.bind(1);
-		highdepth.bind(2);
-		var mesh = GL.Mesh.getScreenQuad();
-		shader.uniforms( uniforms ).draw( mesh );
+	if(!this.isOutputConnected(0)) return;
+	var color = depthEffectTexture(this.getInputData(0));
+	var low = depthEffectTexture(this.getInputData(1));
+	var high = depthEffectTexture(this.getInputData(2));
+	var enabledSlot = this.findInputSlot("enabled");
+	var enabled = enabledSlot >= 0 ? this.getInputData(enabledSlot) : null;
+	if(enabled == null) enabled = this.properties.enabled;
+	var precision = this.properties.precision;
+	if(!enabled || precision === LGraphTexture.PASS_THROUGH || !color || !low || !high ||
+		low.width !== color.width || low.height !== color.height)
+		return this.setOutputData(0, color);
+	var sharpness = this.properties.depth_sharpness;
+	var type = precision === LGraphTexture.HIGH ? gl.HIGH_PRECISION_FORMAT :
+		precision === LGraphTexture.DEFAULT ? color.type : gl.UNSIGNED_BYTE;
+	drawDepthEffect(this, "upscale", color, [low, high], [high.width, high.height], type, {
+		u_color: 0, u_low_depth: 1, u_high_depth: 2, u_low_size: [low.width, low.height],
+		u_high_size: [high.width, high.height],
+		u_sharpness: Number.isFinite(sharpness) ? Math.min(256, Math.max(0, sharpness)) : 64
 	});
-
-	this.setOutputData( 0, this._tex );
-}
-
-LGraphDepthAwareUpscale.pixel_shader = "precision highp float;\n\
-		\n\
-		uniform sampler2D u_color_texture;\n\
-		uniform sampler2D u_lowdepth_texture;\n\
-		uniform sampler2D u_highdepth_texture;\n\
-		varying vec2 v_coord;\n\
-		uniform vec4 u_lowsize;\n\
-		uniform vec4 u_highsize;\n\
-		uniform mat4 u_viewprojection;\n\
-		\n\
-		void main() {\n\
-			vec2 uv = v_coord;\n\
-			vec2 low_ltuv = floor(v_coord * u_lowsize.xy) * u_lowsize.zw;\n\
-			vec2 low_rbuv = ceil(v_coord * u_lowsize.xy) * u_lowsize.zw;\n\
-			vec2 high_ltuv = floor(v_coord * u_highsize.xy) * u_highsize.zw;\n\
-			vec2 high_rbuv = ceil(v_coord * u_highsize.xy) * u_highsize.zw;\n\
-			vec4 color = texture2D(u_color_texture, uv);\n\
-			float lowdepth = texture2D(u_lowdepth_texture, uv).x;\n\
-			float highdepth = texture2D(u_highdepth_texture, uv).x;\n\
-			color.xyz = mix(color.xyz, u_light_color, clamp( pow(u_intensity * brightness / float(SAMPLES), u_attenuation),0.0,1.0));\n\
-			gl_FragColor = color;\n\
-		}\n\
-		";
-
-LiteGraph.registerNodeType("texture/depthaware_upscale", LGraphDepthAwareUpscale );
-*/
+};
+LGraphDepthAwareUpscale.prototype.onStop = LGraphDepthAwareUpscale.prototype.onRemoved = releaseDepthEffect;
+LiteGraph.registerNodeType("texture/depthaware_upscale", LGraphDepthAwareUpscale);
 
 
 }

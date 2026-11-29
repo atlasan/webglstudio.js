@@ -1,8 +1,12 @@
 /* Shared with nunuStudio's source/core/materials/shader-material-nodes.js. */
 /* global module */
-(function (register) {
+(function (register, depthTextureEffects) {
+    register.depthTextureEffects = depthTextureEffects;
     if (typeof module === "object" && module.exports) module.exports = register;
-    else if (globalThis.LiteGraph) register(globalThis.LiteGraph);
+    else if (globalThis.LiteGraph) {
+        globalThis.LiteGraph.depthTextureEffects = depthTextureEffects;
+        register(globalThis.LiteGraph);
+    }
 })(function registerMaterialSurfaceNodes(LiteGraph) {
     const shaders = LiteGraph.Shaders;
     if (!shaders || !shaders.registerShaderNode) return;
@@ -708,4 +712,67 @@ vec4 lgSamplePlanarReflection(vec3 worldPosition, vec2 distortion, vec4 fallback
     shaders.registerShaderNode("lighting/normal_map", NormalMap);
     shaders.registerShaderNode("lighting/lambert", Lambert);
     shaders.registerShaderNode("lighting/pbr_metallic_roughness", PBRMetallicRoughness);
+}, {
+    dof: `precision highp float;
+varying vec2 v_coord;
+uniform sampler2D u_color;
+uniform sampler2D u_depth;
+uniform vec2 u_pixel;
+uniform vec2 u_planes;
+uniform float u_focus;
+uniform float u_blur;
+float distanceAt(vec2 uv) {
+    return max(mix(u_planes.x, u_planes.y, texture2D(u_depth, uv).r), 0.001);
+}
+float blurSize(float distance) {
+    return clamp(abs(1.0 - u_focus / distance), 0.0, 1.0) * u_blur;
+}
+void main() {
+    vec2 uv = v_coord;
+    vec4 center = texture2D(u_color, uv);
+    float distance = distanceAt(uv);
+    float centerBlur = blurSize(distance);
+    vec3 color = center.rgb;
+    float weightSum = 1.0;
+    for (int i = 0; i < 40; ++i) {
+        float fraction = (float(i) + 0.5) / 40.0;
+        float radius = sqrt(fraction) * u_blur;
+        float angle = float(i) * 2.39996323;
+        vec2 sampleUV = clamp(uv + vec2(cos(angle), sin(angle)) * radius * u_pixel, 0.0, 1.0);
+        float sampleDistance = distanceAt(sampleUV);
+        float sampleBlur = blurSize(sampleDistance);
+        if (sampleDistance > distance) sampleBlur = min(sampleBlur, centerBlur * 2.0);
+        float weight = smoothstep(radius - 0.5, radius + 0.5, sampleBlur);
+        color += texture2D(u_color, sampleUV).rgb * weight;
+        weightSum += weight;
+    }
+    gl_FragColor = vec4(color / weightSum, center.a);
+}`,
+    upscale: `precision highp float;
+varying vec2 v_coord;
+uniform sampler2D u_color;
+uniform sampler2D u_low_depth;
+uniform sampler2D u_high_depth;
+uniform vec2 u_low_size;
+uniform vec2 u_high_size;
+uniform float u_sharpness;
+void main() {
+    vec2 lowPixel = v_coord * u_low_size - 0.5;
+    vec2 origin = floor(lowPixel);
+    vec2 f = fract(lowPixel);
+    vec2 uv00 = (clamp(origin, vec2(0.0), u_low_size - 1.0) + 0.5) / u_low_size;
+    vec2 uv10 = (clamp(origin + vec2(1.0, 0.0), vec2(0.0), u_low_size - 1.0) + 0.5) / u_low_size;
+    vec2 uv01 = (clamp(origin + vec2(0.0, 1.0), vec2(0.0), u_low_size - 1.0) + 0.5) / u_low_size;
+    vec2 uv11 = (clamp(origin + 1.0, vec2(0.0), u_low_size - 1.0) + 0.5) / u_low_size;
+    vec2 highUV = (floor(v_coord * u_high_size) + 0.5) / u_high_size;
+    float guide = texture2D(u_high_depth, highUV).r;
+    vec4 difference = abs(vec4(texture2D(u_low_depth, uv00).r, texture2D(u_low_depth, uv10).r,
+        texture2D(u_low_depth, uv01).r, texture2D(u_low_depth, uv11).r) - guide);
+    vec4 spatial = vec4((1.0-f.x)*(1.0-f.y), f.x*(1.0-f.y), (1.0-f.x)*f.y, f.x*f.y);
+    // Work in log space so even a large depth discontinuity retains a valid normalized weight.
+    vec4 scores = log2(max(spatial, vec4(1e-6))) - difference * u_sharpness;
+    vec4 w = exp2(scores - max(max(scores.x, scores.y), max(scores.z, scores.w)));
+    gl_FragColor = (texture2D(u_color, uv00) * w.x + texture2D(u_color, uv10) * w.y
+        + texture2D(u_color, uv01) * w.z + texture2D(u_color, uv11) * w.w) / dot(w, vec4(1.0));
+}`
 });

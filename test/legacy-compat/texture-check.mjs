@@ -1,3 +1,35 @@
+export function checkDepthEffects(graphs) {
+    const cases = [
+        { name: 'tilt-shift-signals', width: 64, columns: [10, 11, 50, 51], edit: ['focus_distance', 12], bypass: ['max_blur', 0] },
+        { name: 'depth-edge-upscale', width: 32, columns: [2, 14, 15, 16, 17, 19, 29], edit: ['depth_sharpness', 0], bypass: ['enabled', false] }
+    ];
+    return Object.fromEntries(cases.map(({ name, width, columns, edit, bypass }) => {
+        const code = new LS.GraphCode(graphs[name]);
+        const graph = code.graph;
+        const sample = (current) => {
+            current.runStep(1);
+            const output = current.getNodeById(2).getOutputData(0);
+            if (!output) throw new Error(name + ' did not produce a texture');
+            const pixels = output.getPixels();
+            return { size: [output.width, output.height], pixels: columns.map(column => {
+                const offset = ((output.height >> 1) * width + column) * 4;
+                return Array.from(pixels.slice(offset, offset + 4));
+            }) };
+        };
+        const initial = sample(graph);
+        graph.getNodeById(2).setProperty(...edit);
+        const edited = sample(graph);
+        const reopened = new LS.GraphCode(JSON.stringify(code.getData())).graph;
+        const restored = sample(reopened);
+        const effect = reopened.getNodeById(2);
+        effect.setProperty(...bypass);
+        effect.onExecute();
+        const passedThrough = effect.getOutputData(0) === reopened.getNodeById(1).getOutputData(0);
+        for (const current of [graph, reopened]) current.getNodeById(2).onStop();
+        return [name, { initial, edited, reopened: restored, passedThrough }];
+    }));
+}
+
 // Called in a real editor page against the selected LiteGraph runtime.
 export async function checkTextureOperation({
     rawCode, lutCode, signCode, outlineGraph, exposureGraph, downsampleGraph, uploadGraph, curveGraph,

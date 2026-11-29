@@ -11,9 +11,10 @@ import { parseArgs } from 'node:util';
 import { prepareEditor } from './editor-check.mjs';
 import { checkLegacyLighting, checkMaterialGraph, checkPlanarReflection, checkShaderFX, checkSkyboxShader, checkStandaloneShader, sampleCoverage, sampleMaterialSurface, sampleViewportCenter } from './material-check.mjs';
 import { checkGraphShadow, sampleAnimatedShadow, summarizeShadow } from './shadow-check.mjs';
-import { checkTextureOperation } from './texture-check.mjs';
+import { checkDepthEffects, checkTextureOperation } from './texture-check.mjs';
 
-const suites = { code: checkCode, shader: checkShader, 'shader-code': checkShaderCode, 'shader-fx': checkShaderCodeFX, 'shader-skybox': checkSkybox, 'shader-lighting': checkLighting, 'shader-planar': checkPlanar, 'shader-planar-graph': checkPlanarGraph, texture: checkTexture, integration: checkIntegration, material: checkPortableMaterial };
+const suites = { code: checkCode, shader: checkShader, 'shader-code': checkShaderCode, 'shader-fx': checkShaderCodeFX, 'shader-skybox': checkSkybox, 'shader-lighting': checkLighting, 'shader-planar': checkPlanar, 'shader-planar-graph': checkPlanarGraph, texture: checkTexture, 'texture-depth-effects': checkDepthEffectSuite, integration: checkIntegration, material: checkPortableMaterial };
+const depthEffectNames = ['tilt-shift-signals', 'depth-edge-upscale'];
 const textureFixtures = {
     rawCode: 'raw-shader-texture.frag',
     lutCode: 'invert-red-lut.frag',
@@ -600,6 +601,31 @@ async function checkShaderExample({ base, pipeline, artifact }, example) {
     return pixels;
 }
 
+async function checkDepthEffectSuite({ base }) {
+    const graphs = Object.fromEntries(await Promise.all(depthEffectNames.map(async (name) =>
+        [name, JSON.parse(await readFile(join(fixtures, name + '.GRAPH.json'), 'utf8'))])));
+    const samples = await withEditor(base, async ({ evaluate }) => {
+        await checkRuntime(evaluate);
+        return evaluate(`(${checkDepthEffects})(${JSON.stringify(graphs)})`);
+    });
+    const dof = samples['tilt-shift-signals'];
+    const contrast = ({pixels}, offset) => Math.abs(pixels[offset][0] - pixels[offset + 1][0]);
+    assert.deepEqual(dof.initial.size, [64, 16]);
+    assert.ok(contrast(dof.initial, 0) > contrast(dof.initial, 2) + 60, JSON.stringify(dof));
+    assert.ok(contrast(dof.edited, 2) > contrast(dof.edited, 0) + 60, JSON.stringify(dof));
+    assert.ok(dof.edited.pixels.every((pixel) => pixel[3] === 191), JSON.stringify(dof));
+    const upscale = samples['depth-edge-upscale'];
+    assert.deepEqual(upscale.initial.size, [32, 8]);
+    assert.deepEqual(upscale.initial.pixels[3], [220, 40, 20, 100]);
+    assert.deepEqual(upscale.initial.pixels[4], [20, 80, 220, 200]);
+    assert.ok(upscale.edited.pixels[3][0] < 190 && upscale.edited.pixels[3][2] > 40, JSON.stringify(upscale));
+    for (const effect of Object.values(samples)) {
+        assert.deepEqual(effect.reopened, effect.edited);
+        assert.equal(effect.passedThrough, true);
+    }
+    return samples;
+}
+
 async function checkTexture({ base, pipeline }) {
     const data = Object.fromEntries(await Promise.all(Object.entries(textureFixtures).map(async ([key, filename]) => {
         const content = await readFile(join(fixtures, filename), 'utf8');
@@ -853,7 +879,7 @@ async function checkTexture({ base, pipeline }) {
         assert.deepEqual(calibrationSwatches.singlePixel.values, Array(3).fill([1.25, -0.25, 0.5, 0.75]));
         assert.ok(calibrationSwatches.stateRestored && calibrationSwatches.disconnected);
     }
-    return evidence;
+    return { ...evidence, depthEffects: await checkDepthEffectSuite({ base }) };
 }
 
 async function checkIntegration({ base, pipeline, artifact }) {
@@ -895,7 +921,7 @@ try {
     const { product: browser } = await call('Browser.getVersion');
     const fixtureHashes = {};
     const materialFixtures = materialExamples.flatMap(({ name, texture }) => texture ? [name, texture.slice('fixtures/'.length)] : [name]);
-    for (const filename of ['legacy-logic.GRAPH.json', 'legacy-scene.json', ...Object.values(textureFixtures),
+    for (const filename of ['legacy-logic.GRAPH.json', 'legacy-scene.json', ...Object.values(textureFixtures), ...depthEffectNames.map(name => name + '.GRAPH.json'),
         'compass-cross.png', 'encode-symbols.png', 'hex-aperture.png', 'perforated-screen.GRAPH.json', 'animated-screen.GRAPH.json',
         'canvas-weave.glsl', 'duotone-fx.glsl', 'legacy-skybox.glsl', 'legacy-light-and-deformers.glsl', 'shadow-stencil.glsl',
         'direct-shadow-tint.glsl', 'planar-foil.glsl', 'planar-reflection.GRAPH.json', ...materialFixtures]) {
